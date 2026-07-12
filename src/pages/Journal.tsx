@@ -109,7 +109,7 @@ export default function JournalPage() {
     <div className="min-h-screen bg-gradient-to-b from-garden-cream to-white dark:from-gray-900 dark:to-gray-800 pb-24">
       <div className="bg-gradient-to-r from-garden-sage to-garden-leaf text-white p-6 rounded-b-3xl shadow-elevated">
         <div className="flex items-center gap-3 mb-2">
-          <Button size="icon" variant="ghost" className="text-white hover:bg-white/20" onClick={() => navigate(-1)}>
+          <Button size="icon" variant="ghost" className="text-white hover:bg-white/20" onClick={() => navigate(-1)} aria-label="Torna indietro">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <BookText className="w-7 h-7" />
@@ -117,7 +117,7 @@ export default function JournalPage() {
             <h1 className="text-2xl font-bold">{t('journal.title')}</h1>
             <p className="text-green-100 text-sm">{t('journal.subtitle')}</p>
           </div>
-          <Button size="icon" className="bg-white text-garden-leaf hover:bg-green-50 rounded-full" onClick={() => setShowAdd(true)}>
+          <Button size="icon" className="bg-white text-garden-leaf hover:bg-green-50 rounded-full" onClick={() => setShowAdd(true)} aria-label="Aggiungi nota">
             <Plus className="w-5 h-5" />
           </Button>
         </div>

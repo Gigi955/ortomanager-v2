@@ -208,10 +208,10 @@ export default function GardenPage() {
                 <div className="flex flex-col gap-1">
                   <span className="text-[10px] text-muted-foreground text-center">W</span>
                   <div className="flex">
-                    <Button size="icon" variant="outline" className="h-7 w-7 rounded-r-none" onClick={() => resizeGrid(-1, 0)}>
+                    <Button size="icon" variant="outline" className="h-7 w-7 rounded-r-none" onClick={() => resizeGrid(-1, 0)} aria-label="Riduci larghezza griglia">
                       <Minus className="w-3 h-3" />
                     </Button>
-                    <Button size="icon" variant="outline" className="h-7 w-7 rounded-l-none border-l-0" onClick={() => resizeGrid(1, 0)}>
+                    <Button size="icon" variant="outline" className="h-7 w-7 rounded-l-none border-l-0" onClick={() => resizeGrid(1, 0)} aria-label="Aumenta larghezza griglia">
                       <Plus className="w-3 h-3" />
                     </Button>
                   </div>
@@ -219,10 +219,10 @@ export default function GardenPage() {
                 <div className="flex flex-col gap-1">
                   <span className="text-[10px] text-muted-foreground text-center">H</span>
                   <div className="flex">
-                    <Button size="icon" variant="outline" className="h-7 w-7 rounded-r-none" onClick={() => resizeGrid(0, -1)}>
+                    <Button size="icon" variant="outline" className="h-7 w-7 rounded-r-none" onClick={() => resizeGrid(0, -1)} aria-label="Riduci altezza griglia">
                       <Minus className="w-3 h-3" />
                     </Button>
-                    <Button size="icon" variant="outline" className="h-7 w-7 rounded-l-none border-l-0" onClick={() => resizeGrid(0, 1)}>
+                    <Button size="icon" variant="outline" className="h-7 w-7 rounded-l-none border-l-0" onClick={() => resizeGrid(0, 1)} aria-label="Aumenta altezza griglia">
                       <Plus className="w-3 h-3" />
                     </Button>
                   </div>

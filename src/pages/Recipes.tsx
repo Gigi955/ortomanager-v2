@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
-  Plus, Search, ChefHat, Clock, Users, Heart, ChevronDown, ChevronUp, CheckSquare, ShoppingCart
+  Search, ChefHat, Clock, Users, Heart, ChevronDown, ChevronUp, CheckSquare, ShoppingCart
 } from 'lucide-react';
 import { getSeasonName } from '@/lib/utils';
 import ShoppingListDialog from '@/components/ShoppingListDialog';
@@ -43,14 +43,9 @@ export default function RecipesPage() {
     <div className="min-h-screen bg-gradient-to-b from-garden-cream to-white dark:from-gray-900 dark:to-gray-800 pb-20">
       {/* Header */}
       <div className="bg-gradient-to-r from-garden-terracotta to-garden-sun text-white p-6 rounded-b-3xl shadow-elevated">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h1 className="text-3xl font-bold mb-1">Ricette</h1>
-            <p className="text-orange-100">{recipes?.length || 0} ricette con i tuoi prodotti</p>
-          </div>
-          <Button size="icon" className="bg-white text-garden-terracotta hover:bg-orange-50 rounded-full w-12 h-12">
-            <Plus className="w-6 h-6" />
-          </Button>
+        <div className="mb-4">
+          <h1 className="text-3xl font-bold mb-1">Ricette</h1>
+          <p className="text-orange-100">{recipes?.length || 0} ricette con i tuoi prodotti</p>
         </div>
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />

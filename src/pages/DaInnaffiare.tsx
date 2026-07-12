@@ -32,7 +32,7 @@ export default function DaInnaffiarePage() {
       {/* Header */}
       <div className="bg-gradient-to-r from-garden-water to-garden-leaf text-white p-6 rounded-b-3xl shadow-elevated">
         <div className="flex items-center gap-3 mb-2">
-          <button onClick={() => navigate(-1)} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
+          <button onClick={() => navigate(-1)} className="p-2 hover:bg-white/20 rounded-xl transition-colors" aria-label="Torna indietro">
             <ArrowLeft className="w-5 h-5" />
           </button>
           <Droplet className="w-8 h-8" />

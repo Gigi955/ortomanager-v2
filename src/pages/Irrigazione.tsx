@@ -39,7 +39,7 @@ export default function IrrigazionePage() {
     <div className="min-h-screen bg-gradient-to-b from-garden-cream to-white dark:from-gray-900 dark:to-gray-800 pb-20">
       <div className="bg-gradient-to-r from-garden-sage to-garden-leaf text-white p-6 rounded-b-3xl shadow-elevated">
         <div className="flex items-center gap-3 mb-2">
-          <button onClick={() => navigate(-1)} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
+          <button onClick={() => navigate(-1)} className="p-2 hover:bg-white/20 rounded-xl transition-colors" aria-label="Torna indietro">
             <ArrowLeft className="w-5 h-5" />
           </button>
           <Droplet className="w-8 h-8" />

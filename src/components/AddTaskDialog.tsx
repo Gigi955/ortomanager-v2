@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
 import { scheduleTaskNotification } from '@/lib/notifications';
@@ -23,8 +23,13 @@ interface AddTaskDialogProps {
 }
 
 export default function AddTaskDialog({ open, onOpenChange, defaultDate }: AddTaskDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language?.split('-')[0] || 'it';
   const plants = useLiveQuery(() => db.plants.toArray());
+  const sortedPlants = useMemo(
+    () => plants ? [...plants].sort((a, b) => a.name.localeCompare(b.name, lang)) : plants,
+    [plants, lang]
+  );
 
   const today = defaultDate || new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
@@ -131,7 +136,7 @@ export default function AddTaskDialog({ open, onOpenChange, defaultDate }: AddTa
               <SelectTrigger><SelectValue placeholder={t('dialogs.addTask.no_plant')} /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">{t('dialogs.addTask.no_plant')}</SelectItem>
-                {plants?.map(p => (
+                {sortedPlants?.map(p => (
                   <SelectItem key={p.id} value={p.id!.toString()}>{p.name}</SelectItem>
                 ))}
               </SelectContent>

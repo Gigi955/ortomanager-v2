@@ -143,6 +143,7 @@ export default function WeatherWidget() {
                 variant="ghost"
                 className="w-6 h-6 text-sky-600"
                 onClick={e => { e.stopPropagation(); refresh(); }}
+                aria-label="Aggiorna meteo"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               </Button>

@@ -294,6 +294,7 @@ export default function CalendarPage() {
               variant="ghost"
               className="bg-white/20 text-white hover:bg-white/30 rounded-full w-10 h-10"
               title={t('calendar.export_ics')}
+              aria-label={t('calendar.export_ics')}
               onClick={() => {
                 if (!allTasks || allTasks.length === 0) {
                   toast.info(t('calendar.export_empty'));
@@ -305,7 +306,7 @@ export default function CalendarPage() {
             >
               <Download className="w-5 h-5" />
             </Button>
-            <Button size="icon" className="bg-white text-garden-leaf hover:bg-green-50 rounded-full w-12 h-12" onClick={() => setShowAddTask(true)}>
+            <Button size="icon" className="bg-white text-garden-leaf hover:bg-green-50 rounded-full w-12 h-12" onClick={() => setShowAddTask(true)} aria-label="Aggiungi attività">
               <Plus className="w-6 h-6" />
             </Button>
           </div>

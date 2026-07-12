@@ -156,11 +156,12 @@ export default function StatisticsPage() {
             variant="ghost"
             className="bg-white/20 text-white hover:bg-white/30 rounded-full w-10 h-10"
             title={t('stats.report_btn')}
+            aria-label={t('stats.report_btn')}
             onClick={() => setShowReport(true)}
           >
             <FileText className="w-5 h-5" />
           </Button>
-          <Button size="icon" className="bg-white text-garden-leaf hover:bg-green-50 rounded-full w-10 h-10" onClick={() => setShowAddHarvest(true)}>
+          <Button size="icon" className="bg-white text-garden-leaf hover:bg-green-50 rounded-full w-10 h-10" onClick={() => setShowAddHarvest(true)} aria-label="Registra raccolta">
             <Plus className="w-5 h-5" />
           </Button>
         </div>

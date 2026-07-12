@@ -227,6 +227,7 @@ export default function HomePage() {
                           cancelTaskNotification(task.id);
                         }
                       }}
+                      aria-label="Segna attività come completata"
                     >
                       <CheckCircle2 className="w-5 h-5" />
                     </Button>

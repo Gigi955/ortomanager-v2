@@ -269,6 +269,7 @@ export function PlantCard({ plant, onEdit, onDiagnose, onTimeline }: { plant: Pl
               className="w-8 h-8 shrink-0 bg-green-50 hover:bg-green-100 rounded-full"
               onClick={() => onEdit(plant)}
               title="Modifica pianta"
+              aria-label="Modifica pianta"
             >
               <Pencil className="w-4 h-4 text-garden-leaf" />
             </Button>
@@ -683,6 +684,7 @@ export default function PlantsPage() {
             size="icon"
             className="bg-white text-garden-leaf hover:bg-green-50 rounded-full w-12 h-12"
             onClick={() => setShowAddDialog(true)}
+            aria-label="Aggiungi pianta"
           >
             <Plus className="w-6 h-6" />
           </Button>

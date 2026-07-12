@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useTranslation } from 'react-i18next';
 import { db } from '@/lib/db';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -21,7 +22,13 @@ interface AddHarvestDialogProps {
 export const HARVEST_UNITS = ['kg', 'g', 'pezzi', 'mazzi', 'litri', 'mazzetti', 'cassette'];
 
 export default function AddHarvestDialog({ open, onOpenChange }: AddHarvestDialogProps) {
+  const { i18n } = useTranslation();
+  const lang = i18n.language?.split('-')[0] || 'it';
   const plants = useLiveQuery(() => db.plants.toArray());
+  const sortedPlants = useMemo(
+    () => plants ? [...plants].sort((a, b) => a.name.localeCompare(b.name, lang)) : plants,
+    [plants, lang]
+  );
 
   const todayStr = new Date().toISOString().split('T')[0];
   const [plantId, setPlantId] = useState<string>('');
@@ -96,7 +103,7 @@ export default function AddHarvestDialog({ open, onOpenChange }: AddHarvestDialo
             <Select value={plantId} onValueChange={setPlantId}>
               <SelectTrigger><SelectValue placeholder="Seleziona pianta..." /></SelectTrigger>
               <SelectContent>
-                {plants?.map(p => (
+                {sortedPlants?.map(p => (
                   <SelectItem key={p.id} value={p.id!.toString()}>
                     {p.name}{p.variety ? ` (${p.variety})` : ''}
                   </SelectItem>
