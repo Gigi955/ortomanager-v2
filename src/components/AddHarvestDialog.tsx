@@ -91,7 +91,7 @@ export default function AddHarvestDialog({ open, onOpenChange }: AddHarvestDialo
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); onOpenChange(o); }}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Registra Raccolta</DialogTitle>
           <DialogDescription>Aggiungi una nuova raccolta alle statistiche</DialogDescription>
