@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { db, Plant, Attachment } from '@/lib/db';
+import { openAttachment } from '@/lib/attachments';
 import {
   Dialog,
   DialogContent,
@@ -215,22 +216,6 @@ export default function EditPlantDialog({ plant, open, onOpenChange }: EditPlant
 
   const removeAttachment = (id: string) => {
     setAttachments(prev => prev.filter(a => a.id !== id));
-  };
-
-  const openAttachment = (att: Attachment) => {
-    if (att.type === 'link') {
-      window.open(att.data, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    // file: triggera download/apertura
-    const a = document.createElement('a');
-    a.href = att.data;
-    a.download = att.name;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
   };
 
   const formatFileSize = (bytes?: number) => {
