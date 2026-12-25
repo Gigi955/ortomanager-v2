@@ -25,6 +25,11 @@ android/
 # APK output (generato da GENERA-APK.bat)
 OrtoManager*.apk
 
+# File personali e copie di lavoro: mai su GitHub
+API-KEY*
+tailwind.config.zip
+* - Copia.*
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/select';
 import { BookText, ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { formatShortDate } from '@/lib/utils';
+import { formatShortDate, parseDateInput } from '@/lib/utils';
 import VoiceInputButton from '@/components/VoiceInputButton';
 
 const EVENT_EMOJI: Record<JournalEventType, string> = {
@@ -80,11 +80,13 @@ export default function JournalPage() {
       toast.error(t('journal.error_title'));
       return;
     }
+    const parsedDate = parseDateInput(date);
+    if (!parsedDate) { toast.error(t('common.invalid_date')); return; }
     try {
       await db.notes.add({
         title: title.trim(),
         content: content.trim(),
-        date: new Date(date),
+        date: parsedDate,
         tags: [],
         plantId: plantId !== 'none' ? parseInt(plantId) : undefined,
         eventType,

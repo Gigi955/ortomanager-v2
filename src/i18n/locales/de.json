@@ -6,6 +6,7 @@
     "empty": "Alles gegossen! Heute keine Pflanzen zu gießen."
   },
   "common": {
+    "invalid_date": "Gib ein gültiges Datum ein",
     "cancel": "Abbrechen",
     "save": "Speichern",
     "delete": "Löschen",
@@ -92,6 +93,9 @@
     "people_other": "{{count}} Personen"
   },
   "plants": {
+    "water_per_plant_title": "Wasser pro Gießvorgang",
+    "per_plant_suffix": "/ Pflanze",
+    "seasonal_short": "saisonal",
     "title": "Pflanzen",
     "my_garden": "Mein Garten",
     "share_success": "Teilen gestartet",
@@ -146,6 +150,7 @@
     "main_diseases": "Hauptkrankheiten ({{count}})"
   },
   "calendar": {
+    "export_error": "Kalenderexport fehlgeschlagen",
     "title": "Kalender",
     "pending_one": "{{count}} Aktivität zu erledigen",
     "pending_other": "{{count}} Aktivitäten zu erledigen",
@@ -362,6 +367,8 @@
   },
   "dialogs": {
     "addPlant": {
+      "water_amount_label": "Wasser pro Gießvorgang (ml)",
+      "water_amount_help": "Optional — wenn leer, gilt der Standardwert der Kategorie",
       "title": "Neue Pflanze hinzufügen 🌱",
       "desc": "Aus dem Katalog auswählen oder eine benutzerdefinierte Pflanze hinzufügen",
       "from_catalog": "📚 Aus dem Katalog",
@@ -406,6 +413,9 @@
       "watering_other": "Alle {{count}} Tage gießen"
     },
     "editPlant": {
+      "water_amount_label": "Wasser pro Gießvorgang (ml)",
+      "water_seasonal_label": "Automatisch an den Monat anpassen",
+      "water_preview": "Heute: {{today}} (Faktor × {{mult}})",
       "title": "Pflanze bearbeiten ✏️",
       "desc": "Informationen Ihrer Pflanze aktualisieren",
       "name": "Name *",
@@ -656,6 +666,7 @@
     "error_image": "Ungültige Datei: muss ein Bild sein"
   },
   "irrigation": {
+    "month_multiplier": "Monat: {{month}} · saisonaler Faktor × {{mult}}",
     "title": "Bewässerung",
     "subtitle": "Pflanzen nach Gießhäufigkeit gruppiert",
     "empty": "Du hast noch keine Pflanzen. Füge eine im Bereich 'Meine Pflanzen' hinzu.",

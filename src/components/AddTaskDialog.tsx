@@ -1,6 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
+import { parseDateInput, toDateInputValue } from '@/lib/utils';
 import { scheduleTaskNotification } from '@/lib/notifications';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -31,8 +32,7 @@ export default function AddTaskDialog({ open, onOpenChange, defaultDate }: AddTa
     [plants, lang]
   );
 
-  const today = defaultDate || new Date();
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const todayStr = toDateInputValue(defaultDate);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -40,6 +40,11 @@ export default function AddTaskDialog({ open, onOpenChange, defaultDate }: AddTa
   const [category, setCategory] = useState<'watering' | 'fertilizing' | 'pruning' | 'harvesting' | 'planting' | 'other'>('other');
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
   const [plantId, setPlantId] = useState<string>('none');
+
+  // All'apertura proponi il giorno selezionato nel calendario
+  useEffect(() => {
+    if (open) setDueDate(todayStr);
+  }, [open, todayStr]);
 
   const reset = () => {
     setTitle('');
@@ -53,11 +58,13 @@ export default function AddTaskDialog({ open, onOpenChange, defaultDate }: AddTa
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) { toast.error(t('dialogs.addTask.error_title')); return; }
+    const parsedDate = parseDateInput(dueDate);
+    if (!parsedDate) { toast.error(t('common.invalid_date')); return; }
     try {
       const newTask = {
         title: title.trim(),
         description: description.trim() || undefined,
-        dueDate: new Date(dueDate),
+        dueDate: parsedDate,
         completed: false,
         priority,
         category,

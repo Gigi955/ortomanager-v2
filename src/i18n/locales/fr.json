@@ -6,6 +6,7 @@
     "empty": "Tout est arrosé ! Aucune plante à arroser aujourd'hui."
   },
   "common": {
+    "invalid_date": "Saisissez une date valide",
     "cancel": "Annuler",
     "save": "Enregistrer",
     "delete": "Supprimer",
@@ -92,6 +93,9 @@
     "people_other": "{{count}} personnes"
   },
   "plants": {
+    "water_per_plant_title": "Eau par arrosage",
+    "per_plant_suffix": "/ plante",
+    "seasonal_short": "saisonnier",
     "title": "Plantes",
     "my_garden": "Mon jardin",
     "share_success": "Partage lancé",
@@ -146,6 +150,7 @@
     "main_diseases": "Maladies principales ({{count}})"
   },
   "calendar": {
+    "export_error": "Échec de l'export du calendrier",
     "title": "Calendrier",
     "pending_one": "{{count}} activité à compléter",
     "pending_other": "{{count}} activités à compléter",
@@ -362,6 +367,8 @@
   },
   "dialogs": {
     "addPlant": {
+      "water_amount_label": "Eau par arrosage (ml)",
+      "water_amount_help": "Facultatif — si vide, valeur par défaut de la catégorie",
       "title": "Ajouter une Nouvelle Plante 🌱",
       "desc": "Sélectionnez dans le catalogue ou ajoutez une plante personnalisée",
       "from_catalog": "📚 Du catalogue",
@@ -406,6 +413,9 @@
       "watering_other": "Arroser tous les {{count}} jours"
     },
     "editPlant": {
+      "water_amount_label": "Eau par arrosage (ml)",
+      "water_seasonal_label": "Adapter automatiquement au mois",
+      "water_preview": "Aujourd'hui : {{today}} (multiplicateur × {{mult}})",
       "title": "Modifier la Plante ✏️",
       "desc": "Mettez à jour les informations de votre plante",
       "name": "Nom *",
@@ -656,6 +666,7 @@
     "error_image": "Fichier invalide : doit être une image"
   },
   "irrigation": {
+    "month_multiplier": "Mois : {{month}} · multiplicateur saisonnier × {{mult}}",
     "title": "Arrosage",
     "subtitle": "Plantes regroupées par fréquence d'arrosage",
     "empty": "Vous n'avez pas encore de plantes. Ajoutez-en une depuis 'Mes plantes'.",

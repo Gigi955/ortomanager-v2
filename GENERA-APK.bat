@@ -109,6 +109,14 @@ echo  Versione: %APP_VER% (code %APP_VER_CODE%)
 set APK_DEST=C:\APPLICAZIONI CLAUDE\ortomanager-v2\OrtoManager-v%APP_VER%.apk
 powershell -NoProfile -Command "$f='%BGRADLE%'; $q=[char]34; $c=Get-Content $f -Raw; $c=$c -replace 'versionCode \d+',('versionCode '+'%APP_VER_CODE%'); $c=$c -replace ('versionName '+$q+'[^'+$q+']*'+$q),('versionName '+$q+'%APP_VER%'+$q); Set-Content $f $c -NoNewline; Write-Host 'Patch versione OK'"
 
+:: --- Patch 1c: manifest - permessi (posizione, fotocamera, microfono, sveglie) ---
+echo  Patch permessi in AndroidManifest.xml...
+node "%SRC%\scripts\patch-android-manifest.cjs" "%WORK%\android\app\src\main\AndroidManifest.xml"
+if %errorlevel% neq 0 (
+    echo  ERRORE patch permessi Android.
+    pause & exit /b 1
+)
+
 :: --- Patch 2: gradle-wrapper - usa 8.13 (minimo richiesto da AGP, supporta Java 21) ---
 echo  Patch Gradle wrapper (8.13)...
 set GWPROPS=%WORK%\android\gradle\wrapper\gradle-wrapper.properties
@@ -150,7 +158,7 @@ if exist "%APK_SRC%" (
     echo.
     echo   Come installarlo:
     echo    1. Manda OrtoManager-v%APP_VER%.apk via WhatsApp / Drive / USB
-    echo    2. Sul telefono: Impostazioni > Sicurezza >
+    echo    2. Sul telefono: Impostazioni - Sicurezza -
     echo       abilita "Installa app da fonti sconosciute"
     echo    3. Apri il file APK e premi Installa
     echo.

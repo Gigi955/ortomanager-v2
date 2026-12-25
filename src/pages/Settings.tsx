@@ -38,6 +38,7 @@ import {
   ensureNotificationPermission,
   rescheduleAllPendingTasks,
   cancelAllTaskNotifications,
+  scheduleDailyWateringSummary,
 } from '@/lib/notifications';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { fetchAndSaveLocation } from '@/lib/geolocation';
@@ -87,6 +88,7 @@ export default function SettingsPage() {
       }
       await db.settings.update(settings.id, { notifications: true });
       const n = await rescheduleAllPendingTasks();
+      await scheduleDailyWateringSummary();
       toast.success(t('settings.notifications_enabled') + (n > 0 ? ` (${n})` : ''));
     } else {
       await db.settings.update(settings.id, { notifications: false });
@@ -120,6 +122,7 @@ export default function SettingsPage() {
     if (settings?.notifications) {
       await cancelAllTaskNotifications();
       await rescheduleAllPendingTasks();
+      await scheduleDailyWateringSummary();
     }
     toast.success(t('settings.reminder_hour_saved', { hour: `${String(hour).padStart(2,'0')}:00` }));
   };

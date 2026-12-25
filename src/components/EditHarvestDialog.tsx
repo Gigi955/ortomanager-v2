@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useTranslation } from 'react-i18next';
 import { db, Harvest } from '@/lib/db';
+import { parseDateInput } from '@/lib/utils';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -21,6 +23,7 @@ interface EditHarvestDialogProps {
 }
 
 export default function EditHarvestDialog({ harvest, open, onOpenChange }: EditHarvestDialogProps) {
+  const { t } = useTranslation();
   const plants = useLiveQuery(() => db.plants.toArray());
 
   const [quantityStr, setQuantityStr] = useState<string>('');
@@ -70,12 +73,14 @@ export default function EditHarvestDialog({ harvest, open, onOpenChange }: EditH
       toast.error('Inserisci un prezzo unitario valido (es: 2.50)');
       return;
     }
+    const parsedDate = parseDateInput(date);
+    if (!parsedDate) { toast.error(t('common.invalid_date')); return; }
     try {
       await db.harvests.update(harvest.id, {
         quantity: parsedQuantity,
         unit,
         price: parsedPrice,
-        date: new Date(date),
+        date: parsedDate,
         notes: notes.trim() || undefined,
       });
       toast.success('Raccolta aggiornata');

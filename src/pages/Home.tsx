@@ -18,6 +18,7 @@ import { formatShortDate, getDaysUntil, getCurrentSeason, getSeasonName, getStat
 import WeatherWidget from '@/components/WeatherWidget';
 import { useTranslation } from 'react-i18next';
 import { cancelTaskNotification } from '@/lib/notifications';
+import { syncPlantWateredFromTask } from '@/lib/watering';
 
 export default function HomePage() {
   const { t } = useTranslation();
@@ -225,6 +226,7 @@ export default function HomePage() {
                         if (task.id) {
                           await db.tasks.update(task.id, { completed: true });
                           cancelTaskNotification(task.id);
+                          await syncPlantWateredFromTask(task);
                         }
                       }}
                       aria-label="Segna attività come completata"

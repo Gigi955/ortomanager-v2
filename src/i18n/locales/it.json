@@ -6,6 +6,7 @@
     "empty": "Tutto innaffiato! Nessuna pianta da annaffiare oggi."
   },
   "common": {
+    "invalid_date": "Inserisci una data valida",
     "cancel": "Annulla",
     "save": "Salva",
     "delete": "Elimina",
@@ -149,6 +150,7 @@
     "main_diseases": "Malattie principali ({{count}})"
   },
   "calendar": {
+    "export_error": "Esportazione del calendario non riuscita",
     "title": "Calendario",
     "pending_one": "{{count}} attività da completare",
     "pending_other": "{{count}} attività da completare",

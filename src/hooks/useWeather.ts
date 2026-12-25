@@ -17,6 +17,8 @@ export interface WeatherData {
   currentHumidity: number;
   daily: DailyForecast[];
   fetchedAt: number;
+  latitude: number;
+  longitude: number;
 }
 
 export interface GardenAlert {
@@ -30,12 +32,13 @@ export interface GardenAlert {
 const CACHE_KEY = 'weather_cache';
 const CACHE_TTL = 30 * 60 * 1000; // 30 minuti
 
-function getCached(): WeatherData | null {
+function getCached(lat: number, lon: number): WeatherData | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const data: WeatherData = JSON.parse(raw);
     if (Date.now() - data.fetchedAt > CACHE_TTL) return null;
+    if (data.latitude !== lat || data.longitude !== lon) return null; // posizione cambiata
     return data;
   } catch {
     return null;
@@ -147,7 +150,7 @@ export function useWeather(latitude?: number, longitude?: number) {
 
   const fetchWeather = useCallback(async (lat: number, lon: number, force = false) => {
     if (!force) {
-      const cached = getCached();
+      const cached = getCached(lat, lon);
       if (cached) {
         setWeather(cached);
         return;
@@ -187,6 +190,8 @@ export function useWeather(latitude?: number, longitude?: number) {
           windGusts: Math.round(json.daily.windgusts_10m_max[i] ?? 0),
         })),
         fetchedAt: Date.now(),
+        latitude: lat,
+        longitude: lon,
       };
 
       setCache(data);

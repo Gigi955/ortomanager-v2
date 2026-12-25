@@ -23,6 +23,8 @@ import {
 import { toast } from 'sonner';
 import { Trash2, Camera, X, Plus, Link2, Paperclip, FileText, Download, ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { parseDateInput } from '@/lib/utils';
+import { scheduleDailyWateringSummary } from '@/lib/notifications';
 import { ML_PER_PLANT, getSeasonalMultiplier, formatWater } from '@/lib/water';
 
 interface EditPlantDialogProps {
@@ -113,6 +115,8 @@ export default function EditPlantDialog({ plant, open, onOpenChange }: EditPlant
     const parsedWatering = wateringFrequency === '' ? 1 : parseInt(wateringFrequency, 10);
     if (isNaN(parsedNumPlants) || parsedNumPlants < 0) { toast.error(t('dialogs.editPlant.error_negative')); return; }
     if (isNaN(parsedWatering) || parsedWatering < 1) { toast.error(t('dialogs.editPlant.error_watering')); return; }
+    const parsedDate = parseDateInput(plantedDate);
+    if (!parsedDate) { toast.error(t('common.invalid_date')); return; }
 
     try {
       const parsedWaterAmount = waterAmount === '' ? undefined : parseInt(waterAmount, 10);
@@ -123,7 +127,7 @@ export default function EditPlantDialog({ plant, open, onOpenChange }: EditPlant
         category,
         numberOfPlants: parsedNumPlants,
         location: location.trim(),
-        plantedDate: new Date(plantedDate),
+        plantedDate: parsedDate,
         wateringFrequency: parsedWatering,
         waterAmount: parsedWaterAmount,
         waterAutoSeasonal,
@@ -132,6 +136,7 @@ export default function EditPlantDialog({ plant, open, onOpenChange }: EditPlant
         images: images.length > 0 ? images : undefined,
         attachments: attachments.length > 0 ? attachments : undefined,
       });
+      scheduleDailyWateringSummary();
       toast.success(t('dialogs.editPlant.success_update'));
       onOpenChange(false);
     } catch (err) {
@@ -229,6 +234,7 @@ export default function EditPlantDialog({ plant, open, onOpenChange }: EditPlant
     if (!plant?.id) return;
     try {
       await db.plants.delete(plant.id);
+      scheduleDailyWateringSummary();
       toast.success(t('dialogs.editPlant.success_delete'));
       onOpenChange(false);
     } catch (err) {

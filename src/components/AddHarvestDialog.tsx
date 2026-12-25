@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import { db } from '@/lib/db';
+import { parseDateInput, toDateInputValue } from '@/lib/utils';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -22,7 +23,7 @@ interface AddHarvestDialogProps {
 export const HARVEST_UNITS = ['kg', 'g', 'pezzi', 'mazzi', 'litri', 'mazzetti', 'cassette'];
 
 export default function AddHarvestDialog({ open, onOpenChange }: AddHarvestDialogProps) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const lang = i18n.language?.split('-')[0] || 'it';
   const plants = useLiveQuery(() => db.plants.toArray());
   const sortedPlants = useMemo(
@@ -30,7 +31,7 @@ export default function AddHarvestDialog({ open, onOpenChange }: AddHarvestDialo
     [plants, lang]
   );
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toDateInputValue();
   const [plantId, setPlantId] = useState<string>('');
   const [quantityStr, setQuantityStr] = useState<string>('1');
   const [unit, setUnit] = useState('kg');
@@ -70,13 +71,15 @@ export default function AddHarvestDialog({ open, onOpenChange }: AddHarvestDialo
       toast.error('Inserisci un prezzo unitario valido (es: 2.50)');
       return;
     }
+    const parsedDate = parseDateInput(date);
+    if (!parsedDate) { toast.error(t('common.invalid_date')); return; }
     try {
       await db.harvests.add({
         plantId: parseInt(plantId),
         quantity: parsedQuantity,
         unit,
         price: parsedPrice,
-        date: new Date(date),
+        date: parsedDate,
         notes: notes.trim() || undefined,
       });
       const plant = plants?.find(p => p.id === parseInt(plantId));

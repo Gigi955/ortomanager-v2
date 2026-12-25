@@ -7,22 +7,43 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+// Converte il valore di un <input type="date"> ("YYYY-MM-DD") in Date locale.
+// Ritorna null se vuoto o non valido: una data non valida salvata nel database
+// farebbe fallire la visualizzazione delle pagine.
+export function parseDateInput(value: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m || Number(m[1]) < 1900) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return isNaN(d.getTime()) ? null : d;
+}
+
+// Data locale nel formato richiesto da <input type="date">
+export function toDateInputValue(d: Date = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function isValidDate(date: Date | null | undefined): date is Date {
+  return date != null && !isNaN(new Date(date).getTime());
+}
+
 export function formatDate(date: Date): string {
+  if (!isValidDate(date)) return '—';
   const lang = i18n.language?.split('-')[0] || 'it';
   return new Intl.DateTimeFormat(lang, {
     day: '2-digit',
     month: 'long',
     year: 'numeric'
-  }).format(date);
+  }).format(new Date(date));
 }
 
 export function formatShortDate(date: Date): string {
+  if (!isValidDate(date)) return '—';
   const lang = i18n.language?.split('-')[0] || 'it';
   return new Intl.DateTimeFormat(lang, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric'
-  }).format(date);
+  }).format(new Date(date));
 }
 
 export function getDaysUntil(date: Date): number {
@@ -80,9 +101,9 @@ function calendarDaysBetween(from: Date, to: Date = new Date()): number {
   return Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-export function needsWatering(plant: Pick<Plant, 'lastWatered' | 'wateringFrequency'>): boolean {
+export function needsWatering(plant: Pick<Plant, 'lastWatered' | 'wateringFrequency'>, at: Date = new Date()): boolean {
   if (!plant.lastWatered) return true;
-  return calendarDaysBetween(new Date(plant.lastWatered)) >= wateringFreq(plant);
+  return calendarDaysBetween(new Date(plant.lastWatered), at) >= wateringFreq(plant);
 }
 
 // Giorni di calendario dall'ultima innaffiatura (0 = oggi). Se mai innaffiata, ritorna -1.

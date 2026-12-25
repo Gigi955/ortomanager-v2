@@ -1,11 +1,14 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { db, type Task } from './db';
+import { db, type Plant, type Task } from './db';
 import { needsWatering } from './utils';
 
 const DEFAULT_HOUR = 9;
 const WATERING_DAILY_ID = 900001;
 const WATERING_HOUR = 7;
+// Giorni di riepilogo programmati in anticipo (un id per giorno, da WATERING_DAILY_ID in poi)
+const WATERING_DAYS_AHEAD = 14;
+const WATERING_IDS = Array.from({ length: WATERING_DAYS_AHEAD }, (_, i) => ({ id: WATERING_DAILY_ID + i }));
 
 const CATEGORY_EMOJI: Record<Task['category'], string> = {
   watering: '💧',
@@ -84,8 +87,7 @@ export async function cancelTaskNotification(taskId: number): Promise<void> {
 
 export async function rescheduleAllPendingTasks(): Promise<number> {
   if (!(await notificationsAllowed())) return 0;
-  const tasks = await db.tasks.where('completed').equals(0 as unknown as boolean).toArray()
-    .catch(async () => (await db.tasks.toArray()).filter(t => !t.completed));
+  const tasks = await db.tasks.filter(t => !t.completed).toArray();
   let count = 0;
   for (const t of tasks) {
     if (!t.id) continue;
@@ -107,46 +109,53 @@ export async function cancelAllTaskNotifications(): Promise<void> {
   }
 }
 
-// Notifica giornaliera alle 7:00 con elenco piante da innaffiare oggi.
-// Va richiamata all'apertura dell'app (riarma per il prossimo giorno).
+function buildWateringNotification(plants: Plant[], id: number, at: Date) {
+  // Conta le piante da innaffiare nel giorno in cui arriva la notifica, non oggi.
+  const todo = plants.filter(p => p.status !== 'uprooted' && needsWatering(p, at));
+
+  const title = todo.length === 0
+    ? '💧 Promemoria innaffiatura'
+    : (todo.length === 1
+        ? '💧 1 pianta da innaffiare oggi'
+        : `💧 ${todo.length} piante da innaffiare oggi`);
+
+  const names = todo.map(p => p.name).join(', ');
+  const body = todo.length === 0
+    ? 'Nessuna pianta da innaffiare oggi'
+    : (names.length > 200 ? names.slice(0, 197) + '...' : names);
+
+  return {
+    id,
+    title,
+    body,
+    schedule: { at },
+    smallIcon: 'ic_stat_icon_config_sample',
+    extra: { kind: 'watering-summary' },
+  };
+}
+
+// Notifica giornaliera alle 7:00 con elenco piante da innaffiare quel giorno.
+// Programma una notifica singola per ognuno dei prossimi giorni: su Android la
+// ripetizione con "at" usa come intervallo il tempo mancante alla prima notifica
+// (non 24 ore), e il testo resterebbe fermo al giorno della programmazione.
+// Va richiamata all'apertura dell'app e quando cambiano le piante.
 export async function scheduleDailyWateringSummary(): Promise<void> {
   if (!(await notificationsAllowed())) return;
 
   const plants = await db.plants.toArray();
-  const todo = plants.filter(p => p.status !== 'uprooted' && needsWatering(p));
+  const first = new Date();
+  first.setHours(WATERING_HOUR, 0, 0, 0);
+  if (first.getTime() <= Date.now()) first.setDate(first.getDate() + 1);
 
-  const at = new Date();
-  at.setHours(WATERING_HOUR, 0, 0, 0);
-  if (at.getTime() <= Date.now()) at.setDate(at.getDate() + 1);
+  const notifications = WATERING_IDS.map(({ id }, i) => {
+    const at = new Date(first);
+    at.setDate(first.getDate() + i);
+    return buildWateringNotification(plants, id, at);
+  });
 
   try {
-    await LocalNotifications.cancel({ notifications: [{ id: WATERING_DAILY_ID }] }).catch(() => {});
-
-    const title = todo.length === 0
-      ? '💧 Promemoria innaffiatura'
-      : (todo.length === 1
-          ? '💧 1 pianta da innaffiare oggi'
-          : `💧 ${todo.length} piante da innaffiare oggi`);
-
-    const body = todo.length === 0
-      ? 'Nessuna pianta da innaffiare oggi'
-      : (() => {
-          const names = todo.map(p => p.name).join(', ');
-          return names.length > 200 ? names.slice(0, 197) + '...' : names;
-        })();
-
-    await LocalNotifications.schedule({
-      notifications: [
-        {
-          id: WATERING_DAILY_ID,
-          title,
-          body,
-          schedule: { at, repeats: true, every: 'day' },
-          smallIcon: 'ic_stat_icon_config_sample',
-          extra: { kind: 'watering-summary' },
-        },
-      ],
-    });
+    await LocalNotifications.cancel({ notifications: WATERING_IDS }).catch(() => {});
+    await LocalNotifications.schedule({ notifications });
   } catch (e) {
     console.warn('[notifications] watering summary schedule failed', e);
   }
@@ -155,7 +164,7 @@ export async function scheduleDailyWateringSummary(): Promise<void> {
 export async function cancelDailyWateringSummary(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
-    await LocalNotifications.cancel({ notifications: [{ id: WATERING_DAILY_ID }] });
+    await LocalNotifications.cancel({ notifications: WATERING_IDS });
   } catch (e) {
     console.warn('[notifications] watering summary cancel failed', e);
   }

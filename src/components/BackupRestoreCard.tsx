@@ -1,16 +1,18 @@
 import { useRef, useState } from 'react';
-import { db } from '@/lib/db';
+import { db, type Settings } from '@/lib/db';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Download, Upload, AlertTriangle, Share2, Clipboard } from 'lucide-react';
 import { toast } from 'sonner';
+import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { useTranslation } from 'react-i18next';
 
 /** Ritorna true se siamo dentro una WebView Capacitor (Android/iOS) */
 function isCapacitor() {
-  return typeof (window as unknown as Record<string, unknown>).Capacitor !== 'undefined';
+  // window.Capacitor esiste anche nel browser: conta solo la piattaforma nativa
+  return Capacitor.isNativePlatform();
 }
 
 // v1 = solo plants/tasks/harvests/notes (bug storico).
@@ -110,12 +112,14 @@ export default function BackupRestoreCard() {
         db.gardenLayout.toArray(),
       ]);
     const { plantsStripped } = splitPlantsMedia(plants as Array<Record<string, unknown>>);
+    // La chiave API è un segreto: il file di backup viene condiviso, quindi non la includiamo.
+    const settingsSafe = settings.map(({ claudeApiKey: _omit, ...rest }) => rest);
     return JSON.stringify({
       version: BACKUP_FORMAT_VERSION,
       kind: 'data',
       exportedAt: new Date().toISOString(),
       appVersion: __APP_VERSION__,
-      data: { plantTypes, plants: plantsStripped, tasks, recipes, harvests, notes, settings, gardenLayout },
+      data: { plantTypes, plants: plantsStripped, tasks, recipes, harvests, notes, settings: settingsSafe, gardenLayout },
     });
   };
 
@@ -471,8 +475,13 @@ export default function BackupRestoreCard() {
               await db.recipes.bulkPut(d.recipes as Parameters<typeof db.recipes.bulkPut>[0]);
             }
             if (d.settings?.length) {
+              // I backup non contengono la chiave API: conserva quella già salvata sul dispositivo.
+              const currentKey = (await db.settings.toArray())[0]?.claudeApiKey;
+              const restored = (d.settings as Settings[]).map(s =>
+                s.claudeApiKey || !currentKey ? s : { ...s, claudeApiKey: currentKey }
+              );
               await db.settings.clear();
-              await db.settings.bulkPut(d.settings as Parameters<typeof db.settings.bulkPut>[0]);
+              await db.settings.bulkPut(restored);
             }
             if (d.gardenLayout?.length) {
               await db.gardenLayout.clear();

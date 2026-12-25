@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import type { Task } from './db';
 
 const CATEGORY_EMOJI: Record<Task['category'], string> = {
@@ -48,6 +51,7 @@ export function buildICS(tasks: Task[], opts?: { reminderHour?: number }): strin
   for (const task of tasks) {
     if (!task.id) continue;
     const dt = new Date(task.dueDate);
+    if (isNaN(dt.getTime())) continue;
     dt.setHours(reminderHour, 0, 0, 0);
     const dtEnd = new Date(dt);
     dtEnd.setMinutes(dtEnd.getMinutes() + 30);
@@ -80,8 +84,27 @@ export function buildICS(tasks: Task[], opts?: { reminderHour?: number }): strin
   return lines.join('\r\n');
 }
 
-export function downloadICS(tasks: Task[], filename = 'ortomanager.ics', opts?: { reminderHour?: number }): void {
+/** Esporta il calendario. Ritorna false se l'utente annulla la condivisione. */
+export async function exportICS(tasks: Task[], filename = 'ortomanager.ics', opts?: { reminderHour?: number }): Promise<boolean> {
   const content = buildICS(tasks, opts);
+
+  // Nella WebView Android il download via <a> non funziona: scrivi il file e aprilo con la condivisione.
+  if (Capacitor.isNativePlatform()) {
+    const { uri } = await Filesystem.writeFile({
+      path: filename,
+      data: content,
+      directory: Directory.Cache,
+      encoding: Encoding.UTF8,
+    });
+    try {
+      await Share.share({ title: 'OrtoManager', url: uri });
+      return true;
+    } catch (e) {
+      if (/cancel|abort/i.test(e instanceof Error ? e.message : String(e))) return false;
+      throw e;
+    }
+  }
+
   const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -91,4 +114,5 @@ export function downloadICS(tasks: Task[], filename = 'ortomanager.ics', opts?: 
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }

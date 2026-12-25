@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Camera, ImagePlus, X, Loader2, AlertTriangle, Stethoscope } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { resizeImageToJpeg } from '@/lib/image';
 
 interface PlantDiagnosticDialogProps {
   open: boolean;
@@ -42,31 +43,19 @@ export default function PlantDiagnosticDialog({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
-  const handleImageFile = (file: File) => {
+  const handleImageFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
       toast.error(t('dialogs.editPlant.error_image'));
       return;
     }
-    // Resize se necessario (max ~1MB per l'API)
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const MAX = 1024;
-      let { width, height } = img;
-      if (width > MAX || height > MAX) {
-        if (width > height) { height = Math.round((height * MAX) / width); width = MAX; }
-        else { width = Math.round((width * MAX) / height); height = MAX; }
-      }
-      canvas.width = width;
-      canvas.height = height;
-      canvas.getContext('2d')!.drawImage(img, 0, 0, width, height);
-      setImageData(canvas.toDataURL('image/jpeg', 0.85));
+    try {
+      setImageData(await resizeImageToJpeg(file));
       setResult(null);
       setRawError(null);
-      URL.revokeObjectURL(url);
-    };
-    img.src = url;
+    } catch (err) {
+      console.error('[diagnostic] immagine non leggibile', err);
+      toast.error(t('dialogs.editPlant.error_image'));
+    }
   };
 
   const handleGalleryPick = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -111,8 +100,9 @@ Rispondi solo in italiano.`;
           'anthropic-dangerous-direct-browser-access': 'true',
         },
         body: JSON.stringify({
-          model: 'claude-opus-4-5',
-          max_tokens: 512,
+          model: 'claude-opus-5-6',
+          // include anche i token di ragionamento, sempre attivo su questo modello
+          max_tokens: 4096,
           messages: [
             {
               role: 'user',
@@ -134,7 +124,11 @@ Rispondi solo in italiano.`;
       }
 
       const data = await response.json();
-      const text = data.content?.[0]?.text ?? '';
+      // La risposta può iniziare con blocchi "thinking": leggi solo quelli di testo
+      const text = ((data.content ?? []) as Array<{ type: string; text?: string }>)
+        .filter(b => b.type === 'text')
+        .map(b => b.text ?? '')
+        .join('');
 
       // Cerca il JSON nella risposta
       const jsonMatch = text.match(/\{[\s\S]*\}/);

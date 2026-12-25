@@ -44,6 +44,7 @@ import EditPlantDialog from '@/components/EditPlantDialog';
 import PlantDiagnosticDialog from '@/components/PlantDiagnosticDialog';
 import PlantPhotoTimelineDialog from '@/components/PlantPhotoTimelineDialog';
 import { sharePlant } from '@/lib/share';
+import { openAttachment } from '@/lib/attachments';
 import { scheduleDailyWateringSummary } from '@/lib/notifications';
 import { toast } from 'sonner';
 
@@ -322,8 +323,22 @@ export function PlantCard({ plant, onEdit, onDiagnose, onTimeline }: { plant: Pl
             size="sm"
             className="flex-1 text-xs border-blue-200 text-blue-600 hover:bg-blue-50 rounded-xl"
             onClick={async () => {
-              await db.plants.update(plant.id!, { lastWatered: new Date() });
-              scheduleDailyWateringSummary();
+              try {
+                const now = new Date();
+                const updated = await db.plants.update(plant.id!, { lastWatered: now });
+                if (updated === 0) throw new Error('Pianta non trovata nel database');
+                // Verifica: rileggo il valore salvato davvero
+                const saved = await db.plants.get(plant.id!);
+                if (!saved?.lastWatered || new Date(saved.lastWatered).getTime() !== now.getTime()) {
+                  throw new Error('Il valore salvato non corrisponde');
+                }
+                toast.success('Annaffiatura registrata');
+                scheduleDailyWateringSummary();
+              } catch (err) {
+                console.error('Errore salvataggio annaffiatura', err);
+                const msg = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+                toast.error('Annaffiatura NON salvata — ' + msg, { duration: 10000 });
+              }
             }}
           >
             <Droplet className="w-3.5 h-3.5 mr-1" />
@@ -392,20 +407,7 @@ export function PlantCard({ plant, onEdit, onDiagnose, onTimeline }: { plant: Pl
               <button
                 key={att.id}
                 type="button"
-                onClick={() => {
-                  if (att.type === 'link') {
-                    window.open(att.data, '_blank', 'noopener,noreferrer');
-                  } else {
-                    const a = document.createElement('a');
-                    a.href = att.data;
-                    a.download = att.name;
-                    a.target = '_blank';
-                    a.rel = 'noopener';
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                  }
-                }}
+                onClick={() => openAttachment(att)}
                 className="inline-flex items-center gap-1 max-w-[180px] px-2 py-1 rounded-full border border-green-200 bg-white text-xs text-gray-700 hover:bg-green-50"
                 title={att.type === 'link' ? att.data : att.name}
               >

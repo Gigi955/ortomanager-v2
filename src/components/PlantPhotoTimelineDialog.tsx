@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select';
 import { Camera, ImagePlus, Trash2, X, ZoomIn, Clock } from 'lucide-react';
 import { toast } from 'sonner';
-import { formatShortDate } from '@/lib/utils';
+import { formatShortDate, parseDateInput } from '@/lib/utils';
 
 interface PlantPhotoTimelineDialogProps {
   plant: Plant | null;
@@ -77,11 +77,13 @@ export default function PlantPhotoTimelineDialog({
 
   const handleSave = async () => {
     if (!plant?.id || !pendingDataUrl) return;
+    const parsedDate = parseDateInput(date);
+    if (!parsedDate) { toast.error(t('common.invalid_date')); return; }
     try {
       await db.plantPhotos.add({
         plantId: plant.id,
         dataUrl: pendingDataUrl,
-        date: new Date(date),
+        date: parsedDate,
         note: note.trim() || undefined,
         stage: stage === 'none' ? undefined : stage,
       });

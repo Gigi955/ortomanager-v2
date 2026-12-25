@@ -46,7 +46,9 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { checkRotationConflict } from '@/lib/rotation';
-import { formatShortDate } from '@/lib/utils';
+import { formatShortDate, parseDateInput, toDateInputValue } from '@/lib/utils';
+import { resizeImageToJpeg } from '@/lib/image';
+import { scheduleDailyWateringSummary } from '@/lib/notifications';
 import { ML_PER_PLANT } from '@/lib/water';
 
 interface AddPlantDialogProps {
@@ -84,7 +86,7 @@ export default function AddPlantDialog({ open, onOpenChange, preselectedPlantTyp
   const [numberOfPlants, setNumberOfPlants] = useState(0);
   const [priceStr, setPriceStr] = useState('');
   const [location, setLocation] = useState('');
-  const [plantedDate, setPlantedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [plantedDate, setPlantedDate] = useState(toDateInputValue());
   const [notes, setNotes] = useState('');
   const [imageData, setImageData] = useState<string | null>(null);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -115,7 +117,9 @@ export default function AddPlantDialog({ open, onOpenChange, preselectedPlantTyp
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
-      const m = dataUrl.match(/^data:(image\/[^;]+);base64,(.+)$/);
+      // All'AI va una copia ridotta: le foto originali del telefono superano i limiti dell'API
+      const resized = await resizeImageToJpeg(file);
+      const m = resized.match(/^data:(image\/[^;]+);base64,(.+)$/);
       if (!m) throw new Error('Invalid image');
       const mediaType = m[1];
       const base64 = m[2];
@@ -193,7 +197,7 @@ Se non riesci a identificarla, usa name: "Pianta sconosciuta" e confidence: "bas
     setNumberOfPlants(0);
     setPriceStr('');
     setLocation('');
-    setPlantedDate(new Date().toISOString().split('T')[0]);
+    setPlantedDate(toDateInputValue());
     setNotes('');
     setImageData(null);
     setAttachments([]);
@@ -313,6 +317,9 @@ Se non riesci a identificarla, usa name: "Pianta sconosciuta" e confidence: "bas
       return;
     }
 
+    const parsedDate = parseDateInput(plantedDate);
+    if (!parsedDate) { toast.error(t('common.invalid_date')); return; }
+
     const priceNum = priceStr.trim() ? parseFloat(priceStr.replace(',', '.')) : NaN;
     const priceField = !isNaN(priceNum) && priceNum > 0 ? priceNum : undefined;
 
@@ -323,7 +330,7 @@ Se non riesci a identificarla, usa name: "Pianta sconosciuta" e confidence: "bas
           name: variety ? `${selectedPlantType.name} ${variety}` : selectedPlantType.name,
           scientificName: selectedPlantType.scientificName,
           variety: variety || undefined,
-          plantedDate: new Date(plantedDate),
+          plantedDate: parsedDate,
           numberOfPlants,
           location,
           status: 'seedling',
@@ -338,7 +345,7 @@ Se non riesci a identificarla, usa name: "Pianta sconosciuta" e confidence: "bas
         const parsedWaterAmount = customWaterAmount === '' ? undefined : parseInt(customWaterAmount, 10);
         await db.plants.add({
           name: customName.trim(),
-          plantedDate: new Date(plantedDate),
+          plantedDate: parsedDate,
           numberOfPlants,
           location,
           status: 'seedling',
@@ -353,6 +360,7 @@ Se non riesci a identificarla, usa name: "Pianta sconosciuta" e confidence: "bas
         });
       }
 
+      scheduleDailyWateringSummary();
       toast.success(t('dialogs.addPlant.success'));
       handleOpenChange(false);
     } catch (error) {

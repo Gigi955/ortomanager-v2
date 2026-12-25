@@ -12,10 +12,11 @@ import {
 import { formatShortDate, getDaysUntil } from '@/lib/utils';
 import AddTaskDialog from '@/components/AddTaskDialog';
 import { scheduleTaskNotification, cancelTaskNotification } from '@/lib/notifications';
+import { syncPlantWateredFromTask } from '@/lib/watering';
 import { useWeather } from '@/hooks/useWeather';
 import { CloudRain, SkipForward, Download } from 'lucide-react';
 import { toast } from 'sonner';
-import { downloadICS } from '@/lib/ics';
+import { exportICS } from '@/lib/ics';
 
 function getDaysInMonth(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate();
@@ -155,10 +156,11 @@ export default function CalendarPage() {
   const toggleTask = async (taskId: number, completed: boolean) => {
     const newCompleted = !completed;
     await db.tasks.update(taskId, { completed: newCompleted });
+    const task = await db.tasks.get(taskId);
     if (newCompleted) {
       cancelTaskNotification(taskId);
+      if (task) await syncPlantWateredFromTask(task);
     } else {
-      const task = await db.tasks.get(taskId);
       if (task) scheduleTaskNotification(task);
     }
   };
@@ -295,13 +297,18 @@ export default function CalendarPage() {
               className="bg-white/20 text-white hover:bg-white/30 rounded-full w-10 h-10"
               title={t('calendar.export_ics')}
               aria-label={t('calendar.export_ics')}
-              onClick={() => {
+              onClick={async () => {
                 if (!allTasks || allTasks.length === 0) {
                   toast.info(t('calendar.export_empty'));
                   return;
                 }
-                downloadICS(allTasks, 'ortomanager.ics', { reminderHour: settings?.reminderHour ?? 9 });
-                toast.success(t('calendar.export_done'));
+                try {
+                  const done = await exportICS(allTasks, 'ortomanager.ics', { reminderHour: settings?.reminderHour ?? 9 });
+                  if (done) toast.success(t('calendar.export_done'));
+                } catch (e) {
+                  console.error('[ics] export failed', e);
+                  toast.error(t('calendar.export_error'));
+                }
               }}
             >
               <Download className="w-5 h-5" />
