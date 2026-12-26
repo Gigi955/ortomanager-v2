@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { db, type Plant, type Task } from './db';
 import { needsWatering } from './utils';
+import { isPlantActiveOn } from './seasons';
 
 const DEFAULT_HOUR = 9;
 const WATERING_DAILY_ID = 900001;
@@ -111,7 +112,7 @@ export async function cancelAllTaskNotifications(): Promise<void> {
 
 function buildWateringNotification(plants: Plant[], id: number, at: Date) {
   // Conta le piante da innaffiare nel giorno in cui arriva la notifica, non oggi.
-  const todo = plants.filter(p => p.status !== 'uprooted' && needsWatering(p, at));
+  const todo = plants.filter(p => isPlantActiveOn(p, at) && needsWatering(p, at));
 
   const title = todo.length === 0
     ? '💧 Promemoria innaffiatura'

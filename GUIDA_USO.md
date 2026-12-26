@@ -45,6 +45,16 @@ Puoi usarli per familiarizzare con l'app, poi eliminarli quando vuoi.
 - Tocca le **categorie** per filtrare per tipo
 - Visualizza solo le piante che ti interessano
 
+## 🗓️ Stagioni (anni)
+
+- In **Piante**, **Mappa orto**, **Diario** e **Statistiche** usa le frecce accanto all'anno per consultare gli altri anni.
+- Ogni anno ha la sua planimetria: modificare quella nuova non cambia le precedenti.
+- Da novembre compare **"Inizia stagione"**. Per ogni pianta scegli:
+  - **Continua**: resta in campo anche nel nuovo anno
+  - **Conclusa**: va nello storico e non chiede più acqua
+  - **Ripianta**: chiude la scheda attuale e ne crea una nuova per il nuovo anno
+- Per riaprire una pianta conclusa per errore, modificala e cambia lo stato.
+
 ## 📆 Gestione Calendario
 
 ### Creare un Task

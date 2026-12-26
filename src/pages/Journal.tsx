@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +19,9 @@ import { BookText, ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatShortDate, parseDateInput } from '@/lib/utils';
 import VoiceInputButton from '@/components/VoiceInputButton';
+import YearSelector from '@/components/YearSelector';
+import { isPlantInYear, yearOf } from '@/lib/seasons';
+import { setSeasonYear, useSeasonYear } from '@/hooks/useSeasonYear';
 
 const EVENT_EMOJI: Record<JournalEventType, string> = {
   transplant: '🪴',
@@ -45,6 +48,9 @@ export default function JournalPage() {
     return m;
   }, [plants]);
 
+  const year = useSeasonYear();
+  const yearPlants = plants.filter(p => isPlantInYear(p, year));
+
   const [filterPlant, setFilterPlant] = useState<string>('all');
   const [filterEvent, setFilterEvent] = useState<string>('all');
   const [showAdd, setShowAdd] = useState(false);
@@ -59,13 +65,19 @@ export default function JournalPage() {
   const [date, setDate] = useState(todayStr);
   const [eventType, setEventType] = useState<JournalEventType>('observation');
   const [plantId, setPlantId] = useState<string>('none');
+  const entryYear = parseDateInput(date)?.getFullYear() ?? year;
+  const entryPlants = plants.filter(p => isPlantInYear(p, entryYear) || String(p.id) === plantId);
 
   const filtered = useMemo(() => {
     return notes
+      .filter(n => yearOf(n.date) === year)
       .filter(n => filterPlant === 'all' || (filterPlant === 'general' ? !n.plantId : String(n.plantId) === filterPlant))
       .filter(n => filterEvent === 'all' || n.eventType === filterEvent)
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [notes, filterPlant, filterEvent]);
+  }, [notes, year, filterPlant, filterEvent]);
+
+  // Cambiando anno la pianta filtrata potrebbe non esserci
+  useEffect(() => { setFilterPlant('all'); }, [year]);
 
   const reset = () => {
     setTitle('');
@@ -92,6 +104,7 @@ export default function JournalPage() {
         eventType,
       });
       toast.success(t('journal.success_save'));
+      setSeasonYear(parsedDate.getFullYear());
       reset();
       setShowAdd(false);
     } catch (err) {
@@ -123,6 +136,7 @@ export default function JournalPage() {
             <Plus className="w-5 h-5" />
           </Button>
         </div>
+        <div className="mt-4"><YearSelector /></div>
       </div>
 
       <div className="px-4 mt-6 space-y-4">
@@ -136,7 +150,7 @@ export default function JournalPage() {
                 <SelectContent>
                   <SelectItem value="all">{t('journal.all_plants')}</SelectItem>
                   <SelectItem value="general">{t('journal.general_only')}</SelectItem>
-                  {plants.map(p => (
+                  {yearPlants.map(p => (
                     <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -162,7 +176,7 @@ export default function JournalPage() {
           <Card className="dark:bg-gray-800 dark:border-gray-700">
             <CardContent className="p-8 text-center">
               <BookText className="w-12 h-12 text-gray-300 mx-auto mb-2" />
-              <p className="text-sm text-muted-foreground mb-4">{t('journal.empty')}</p>
+              <p className="text-sm text-muted-foreground mb-4">{notes.length ? t('seasons.no_notes', { year }) : t('journal.empty')}</p>
               <Button onClick={() => setShowAdd(true)}>
                 <Plus className="w-4 h-4 mr-1" />
                 {t('journal.add_first')}
@@ -253,7 +267,7 @@ export default function JournalPage() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">— {t('journal.no_plant')} —</SelectItem>
-                  {plants.map(p => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
+                  {entryPlants.map(p => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

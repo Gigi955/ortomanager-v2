@@ -685,5 +685,39 @@
       "water_per_plant": "Water/plant"
     },
     "water_total_line": "× {{count}} = {{total}}"
+  },
+  "seasons": {
+    "prev_year": "Previous year",
+    "next_year": "Next year",
+    "past": "archive",
+    "current": "current",
+    "next": "upcoming",
+    "start": "Start season {{year}}",
+    "banner": "Choose which plants carry on into {{year}} and which are finished.",
+    "choose_plants": "Choose plants",
+    "dialog_desc": "Decide what to do with each plant. The preset choices are only suggestions. Save a backup from More before you start.",
+    "choice": {
+      "continue": "Continue",
+      "conclude": "Finished",
+      "replant": "Replant"
+    },
+    "choice_desc": {
+      "continue": "stays in the garden in {{year}} too",
+      "conclude": "moves to the history and no longer needs water",
+      "replant": "closes the current card and creates a new one in {{year}}"
+    },
+    "rotation_hint": "Rotation: better to choose a different spot from \"{{location}}\".",
+    "summary": "Continuing: {{continue}} · Finished: {{conclude}} · Replanted: {{replant}}",
+    "started": "Season {{year}} started",
+    "error": "Something went wrong. No data was changed.",
+    "ended": "Finished in {{year}}",
+    "planned": "Planned from {{date}}",
+    "end_year": "Last growing year",
+    "end_year_hint": "The plant stays visible up to and including this year.",
+    "no_plants": "No plants in {{year}}",
+    "no_notes": "No entries in {{year}}",
+    "no_layout": "There is no map for {{year}} yet.",
+    "copy_layout": "Copy from {{year}}",
+    "empty_layout": "Start with an empty map"
   }
 }

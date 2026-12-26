@@ -6,6 +6,7 @@ import { db, Plant } from '@/lib/db';
 import { Card, CardContent } from '@/components/ui/card';
 import { ArrowLeft, Droplet, CheckCircle2 } from 'lucide-react';
 import { needsWatering } from '@/lib/utils';
+import { isPlantActiveOn } from '@/lib/seasons';
 import { PlantCard } from './Plants';
 import EditPlantDialog from '@/components/EditPlantDialog';
 import PlantDiagnosticDialog from '@/components/PlantDiagnosticDialog';
@@ -22,9 +23,9 @@ export default function DaInnaffiarePage() {
   const [diagnosticPlant, setDiagnosticPlant] = useState<Plant | null>(null);
   const [timelinePlant, setTimelinePlant] = useState<Plant | null>(null);
 
-  // Stesso predicato del contatore Home: piante non estirpate da innaffiare oggi.
+  // Stesso predicato del contatore Home: piante in campo da innaffiare oggi.
   const toWater = (plants ?? [])
-    .filter(p => p.status !== 'uprooted' && needsWatering(p))
+    .filter(p => isPlantActiveOn(p) && needsWatering(p))
     .sort((a, b) => a.name.localeCompare(b.name, lang));
 
   return (

@@ -55,9 +55,10 @@ interface AddPlantDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   preselectedPlantType?: PlantType | null;
+  onAdded?: (plantedDate: Date) => void;
 }
 
-export default function AddPlantDialog({ open, onOpenChange, preselectedPlantType }: AddPlantDialogProps) {
+export default function AddPlantDialog({ open, onOpenChange, preselectedPlantType, onAdded }: AddPlantDialogProps) {
   const { t } = useTranslation();
   const plantTypes = useLiveQuery(() => db.plantTypes.orderBy('name').toArray());
   const allPlants = useLiveQuery(() => db.plants.toArray()) ?? [];
@@ -362,6 +363,7 @@ Se non riesci a identificarla, usa name: "Pianta sconosciuta" e confidence: "bas
 
       scheduleDailyWateringSummary();
       toast.success(t('dialogs.addPlant.success'));
+      onAdded?.(parsedDate);
       handleOpenChange(false);
     } catch (error) {
       toast.error(t('dialogs.addPlant.error_add'));

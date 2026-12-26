@@ -1,4 +1,5 @@
 import Dexie, { Table } from 'dexie';
+import { inferEndYear, inferLayoutYear } from './seasons';
 
 // Malattia/parassita di una pianta
 export interface Disease {
@@ -64,6 +65,7 @@ export interface Plant {
   price?: number; // prezzo unitario per piantina (EUR), opzionale
   waterAmount?: number; // ml per innaffiatura (override manuale o iniziale)
   waterAutoSeasonal?: boolean; // true = applica moltiplicatore stagionale
+  endYear?: number; // ultimo anno di coltivazione, solo se status = 'uprooted'
 }
 
 // Impostazioni dell'app
@@ -77,6 +79,7 @@ export interface Settings {
   claudeApiKey?: string; // chiave API Anthropic Claude per diagnostica AI
   reminderHour?: number; // ora (0-23) a cui inviare i promemoria task; default 9
   themePalette?: 'leaf' | 'ocean' | 'sunset' | 'lavender' | 'terracotta';
+  seasonStarted?: number; // ultima stagione avviata con "Inizia stagione"
 }
 
 export interface Task {
@@ -158,9 +161,10 @@ export interface GardenCell {
   color?: string;     // colore zona (es. "#a7f3d0")
 }
 
-// Planimetria orto (singleton, id=1)
+// Planimetria orto (una per anno)
 export interface GardenLayout {
   id?: number;
+  year?: number;       // stagione; sempre presente dopo la versione 11 del DB
   gridWidth: number;   // numero colonne
   gridHeight: number;  // numero righe
   cells: GardenCell[];
@@ -371,6 +375,41 @@ class OrtoDatabase extends Dexie {
       plantPhotos: '++id, plantId, date',
       gardenLayout: '++id',
     });
+
+    // Versione 11 - stagioni: anno sulla planimetria e anno finale sulle
+    // piante estirpate. Aggiunge solo campi, non tocca i dati esistenti.
+    this.version(11).stores({
+      gardenLayout: '++id, year',
+    }).upgrade(tx => assignSeasons({
+      plants: tx.table('plants'),
+      harvests: tx.table('harvests'),
+      gardenLayout: tx.table('gardenLayout'),
+    }));
+  }
+}
+
+/**
+ * Completa i dati creati prima delle stagioni. Usata dall'aggiornamento del DB
+ * e dal ripristino dei backup vecchi (`asOf` = data del backup); non modifica
+ * ciò che ha già un anno.
+ */
+export async function assignSeasons(tables: {
+  plants: Table<Plant>;
+  harvests: Table<Harvest>;
+  gardenLayout: Table<GardenLayout>;
+}, asOf: Date = new Date()): Promise<void> {
+  const [plants, harvests, layouts] = await Promise.all([
+    tables.plants.toArray(), tables.harvests.toArray(), tables.gardenLayout.toArray(),
+  ]);
+  for (const p of plants) {
+    if (p.status === 'uprooted' && p.endYear == null) {
+      await tables.plants.update(p.id!, { endYear: inferEndYear(p, harvests, asOf.getFullYear()) });
+    }
+  }
+  // Prima delle stagioni l'app usava solo la prima planimetria della tabella:
+  // eventuali doppioni non sono mai stati visibili e restano senza anno.
+  if (layouts.length > 0 && layouts.every(l => l.year == null)) {
+    await tables.gardenLayout.update(layouts[0].id!, { year: inferLayoutYear(plants, harvests, asOf) });
   }
 }
 

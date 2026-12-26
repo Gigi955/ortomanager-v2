@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { isPlantInYear } from '@/lib/seasons';
 import { db } from '@/lib/db';
 import { parseDateInput, toDateInputValue } from '@/lib/utils';
 import { scheduleTaskNotification } from '@/lib/notifications';
@@ -27,11 +28,6 @@ export default function AddTaskDialog({ open, onOpenChange, defaultDate }: AddTa
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.split('-')[0] || 'it';
   const plants = useLiveQuery(() => db.plants.toArray());
-  const sortedPlants = useMemo(
-    () => plants ? [...plants].sort((a, b) => a.name.localeCompare(b.name, lang)) : plants,
-    [plants, lang]
-  );
-
   const todayStr = toDateInputValue(defaultDate);
 
   const [title, setTitle] = useState('');
@@ -40,6 +36,15 @@ export default function AddTaskDialog({ open, onOpenChange, defaultDate }: AddTa
   const [category, setCategory] = useState<'watering' | 'fertilizing' | 'pruning' | 'harvesting' | 'planting' | 'other'>('other');
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
   const [plantId, setPlantId] = useState<string>('none');
+
+  // Solo le piante dell'anno dell'attività, più quella già scelta
+  const taskYear = parseDateInput(dueDate)?.getFullYear() ?? new Date().getFullYear();
+  const sortedPlants = useMemo(
+    () => plants
+      ?.filter(p => isPlantInYear(p, taskYear) || String(p.id) === plantId)
+      .sort((a, b) => a.name.localeCompare(b.name, lang)),
+    [plants, lang, taskYear, plantId]
+  );
 
   // All'apertura proponi il giorno selezionato nel calendario
   useEffect(() => {

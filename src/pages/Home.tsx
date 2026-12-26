@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { db } from '@/lib/db';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,17 +12,26 @@ import {
   ChefHat,
   CheckCircle2,
   AlertCircle,
-  Leaf
+  Leaf,
+  X
 } from 'lucide-react';
 import { formatShortDate, getDaysUntil, getCurrentSeason, getSeasonName, getStatusColor, getStatusLabel, needsWatering } from '@/lib/utils';
 import WeatherWidget from '@/components/WeatherWidget';
+import StartSeasonDialog from '@/components/StartSeasonDialog';
+import { isPlantActiveOn } from '@/lib/seasons';
+import { usePendingSeason } from '@/hooks/useSeasonYear';
 import { useTranslation } from 'react-i18next';
 import { cancelTaskNotification } from '@/lib/notifications';
 import { syncPlantWateredFromTask } from '@/lib/watering';
 
 export default function HomePage() {
   const { t } = useTranslation();
-  const plants = useLiveQuery(() => db.plants.toArray());
+  const navigate = useNavigate();
+  // La Home riguarda sempre le piante in campo oggi, non l'anno consultato altrove
+  const plants = useLiveQuery(() => db.plants.filter(p => isPlantActiveOn(p)).toArray());
+  const pendingSeason = usePendingSeason();
+  const [startingSeason, setStartingSeason] = useState<number | null>(null);
+  const [dismissedSeason, setDismissedSeason] = useState(() => Number(localStorage.getItem('orto-season-dismissed')) || 0);
   // Bug #8 fix: .filter() invece di .where('completed').equals(0)  boolean non indicizzabile
   const tasks = useLiveQuery(() => db.tasks.filter(t => !t.completed).toArray());
   // Bug #2 fix: season è un array, .equals() non funziona su array  filtro lato JS
@@ -42,7 +51,7 @@ export default function HomePage() {
   }, [t]);
 
   const activePlants = plants?.filter(p => p.status === 'growing' || p.status === 'flowering' || p.status === 'fruiting').length || 0;
-  const needsWateringCount = plants?.filter(p => p.status !== 'uprooted' && needsWatering(p)).length || 0;
+  const needsWateringCount = plants?.filter(p => needsWatering(p)).length || 0;
 
   const todayTasks = tasks?.filter(t => getDaysUntil(t.dueDate) === 0).length || 0;
   const urgentTasks = tasks?.filter(t => t.priority === 'high').length || 0;
@@ -76,6 +85,41 @@ export default function HomePage() {
 
       {/* Weather Widget */}
       <WeatherWidget />
+
+      {/* Nuova stagione */}
+      {pendingSeason !== null && pendingSeason > dismissedSeason && (
+        <div className="px-4 pt-4">
+          <Card className="border-garden-leaf/40 bg-green-50 dark:bg-gray-800">
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold">{t('seasons.start', { year: pendingSeason })}</p>
+                  <p className="text-sm text-muted-foreground">{t('seasons.banner', { year: pendingSeason })}</p>
+                </div>
+                <button
+                  type="button"
+                  className="p-2 -m-1 text-gray-400 hover:text-gray-600"
+                  aria-label={t('common.close')}
+                  onClick={() => {
+                    localStorage.setItem('orto-season-dismissed', String(pendingSeason));
+                    setDismissedSeason(pendingSeason);
+                  }}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <Button size="sm" className="mt-3" onClick={() => setStartingSeason(pendingSeason)}>
+                {t('seasons.choose_plants')}
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+      <StartSeasonDialog
+        target={startingSeason}
+        onClose={() => setStartingSeason(null)}
+        onStarted={() => navigate('/piante')}
+      />
 
       {/* Quick Stats */}
       <div className="grid grid-cols-2 gap-3 p-4 -mt-2">

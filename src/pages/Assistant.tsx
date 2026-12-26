@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { isPlantActiveOn } from '@/lib/seasons';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { db } from '@/lib/db';
@@ -26,7 +27,7 @@ export default function AssistantPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const settings = useLiveQuery(() => db.settings.toArray().then(s => s[0]));
-  const plants = useLiveQuery(() => db.plants.toArray()) ?? [];
+  const plants = useLiveQuery(() => db.plants.filter(p => isPlantActiveOn(p)).toArray()) ?? [];
   const tasks = useLiveQuery(() => db.tasks.filter(t => !t.completed).toArray()) ?? [];
 
   const [messages, setMessages] = useState<ChatMsg[]>([]);

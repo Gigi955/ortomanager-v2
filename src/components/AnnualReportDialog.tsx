@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { fullestLayout, isPlantInYear } from '@/lib/seasons';
 import { useTranslation } from 'react-i18next';
 import { db, type Plant, type Harvest } from '@/lib/db';
 import {
@@ -28,11 +29,11 @@ export default function AnnualReportDialog({ year, open, onOpenChange }: AnnualR
   const tasks = useLiveQuery(() => db.tasks.toArray()) ?? [];
   const plantPhotos = useLiveQuery(() => db.plantPhotos.toArray()) ?? [];
   const notes = useLiveQuery(() => db.notes.toArray()) ?? [];
-  const gardenLayout = useLiveQuery(() => db.gardenLayout.toArray().then(a => a[0]));
+  const gardenLayout = useLiveQuery(() => db.gardenLayout.toArray().then(fullestLayout));
   const settings = useLiveQuery(() => db.settings.toArray().then(s => s[0]));
 
   const yearPlants = useMemo(() =>
-    plants.filter(p => new Date(p.plantedDate).getFullYear() === year),
+    plants.filter(p => isPlantInYear(p, year)),
   [plants, year]);
 
   const yearHarvests = useMemo(() =>

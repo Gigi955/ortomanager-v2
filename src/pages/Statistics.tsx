@@ -14,13 +14,15 @@ import AddHarvestDialog from '@/components/AddHarvestDialog';
 import EditHarvestDialog from '@/components/EditHarvestDialog';
 import { computeAchievements } from '@/lib/achievements';
 import AnnualReportDialog from '@/components/AnnualReportDialog';
+import YearSelector from '@/components/YearSelector';
+import { fullestLayout } from '@/lib/seasons';
+import { useSeasonYear } from '@/hooks/useSeasonYear';
 
 export default function StatisticsPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [showAddHarvest, setShowAddHarvest] = useState(false);
   const [showReport, setShowReport] = useState(false);
-  const [yearOffset, setYearOffset] = useState(0); // 0 = anno corrente
   const [editingHarvest, setEditingHarvest] = useState<Harvest | null>(null);
 
   const lang = i18n.language?.split('-')[0] || 'it';
@@ -37,7 +39,7 @@ export default function StatisticsPage() {
   const tasks = useLiveQuery(() => db.tasks.toArray());
   const plantPhotos = useLiveQuery(() => db.plantPhotos.toArray());
   const notes = useLiveQuery(() => db.notes.toArray());
-  const gardenLayout = useLiveQuery(() => db.gardenLayout.toArray().then(a => a[0]));
+  const gardenLayout = useLiveQuery(() => db.gardenLayout.toArray().then(fullestLayout));
 
   const achievements = useMemo(() => computeAchievements({
     plants: plants ?? [],
@@ -49,7 +51,7 @@ export default function StatisticsPage() {
   }), [plants, tasks, harvests, plantPhotos, notes, gardenLayout]);
   const unlockedCount = achievements.filter(a => a.unlocked).length;
 
-  const currentYear = new Date().getFullYear() - yearOffset;
+  const currentYear = useSeasonYear(); // anno consultato
   const prevYear = currentYear - 1;
 
   const plantMap = useMemo(() => {
@@ -165,6 +167,7 @@ export default function StatisticsPage() {
             <Plus className="w-5 h-5" />
           </Button>
         </div>
+        <div className="mt-4"><YearSelector /></div>
       </div>
 
       <div className="px-4 mt-6 space-y-5">
@@ -208,24 +211,6 @@ export default function StatisticsPage() {
             </div>
           </CardContent>
         </Card>
-
-        {/* Anno selector */}
-        <div className="flex items-center justify-center gap-4">
-          <button
-            onClick={() => setYearOffset(y => y + 1)}
-            className="px-4 py-2 rounded-xl border dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm dark:text-white transition-colors"
-          >
-             {currentYear - 1}
-          </button>
-          <span className="font-bold text-lg dark:text-white">{currentYear}</span>
-          <button
-            onClick={() => setYearOffset(y => Math.max(0, y - 1))}
-            disabled={yearOffset === 0}
-            className="px-4 py-2 rounded-xl border dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm dark:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {currentYear + 1}
-          </button>
-        </div>
 
         {harvests?.length === 0 ? (
           <Card className="dark:bg-gray-800 dark:border-gray-700">
@@ -398,11 +383,11 @@ export default function StatisticsPage() {
             {/* Lista ultime raccolte */}
             <Card className="dark:bg-gray-800 dark:border-gray-700">
               <CardHeader>
-                <CardTitle className="text-base dark:text-white">{t('stats.latest')}</CardTitle>
+                <CardTitle className="text-base dark:text-white">{t('stats.latest')} — {currentYear}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">
-                  {harvests?.slice(0, 15).map(h => {
+                  {currentYearHarvests.slice(0, 15).map(h => {
                     const plant = plantMap.get(h.plantId);
                     const d = new Date(h.date);
                     const lineTotal = h.price != null && h.price > 0 ? h.quantity * h.price : null;

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { db, type Settings } from '@/lib/db';
+import { assignSeasons, db, type Settings } from '@/lib/db';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Download, Upload, AlertTriangle, Share2, Clipboard } from 'lucide-react';
@@ -38,6 +38,7 @@ function reviveDates<T extends Record<string, unknown>>(row: T, dateFields: stri
 type ParsedBackup = {
   version: number;
   kind?: 'data' | 'photos';
+  exportedAt?: Date;
   data: Record<string, unknown[]>;
 };
 
@@ -404,7 +405,13 @@ export default function BackupRestoreCard() {
         }
         // kind è opzionale per backward compat (v1/v2 = sempre data).
         const kind: 'data' | 'photos' = parsed.kind === 'photos' ? 'photos' : 'data';
-        setPending({ version: typeof parsed.version === 'number' ? parsed.version : 1, kind, data: parsed.data });
+        const exportedAt = new Date(parsed.exportedAt ?? NaN);
+        setPending({
+          version: typeof parsed.version === 'number' ? parsed.version : 1,
+          kind,
+          exportedAt: isNaN(exportedAt.getTime()) ? undefined : exportedAt,
+          data: parsed.data,
+        });
         setShowRestoreConfirm(true);
       } catch {
         toast.error(t('backup.corrupt_file'));
@@ -563,6 +570,8 @@ export default function BackupRestoreCard() {
                 ) as Parameters<typeof db.plantPhotos.bulkPut>[0]
               );
             }
+            // Backup precedenti alle stagioni: assegna gli anni mancanti.
+            await assignSeasons(db, pending.exportedAt);
           }
         );
 

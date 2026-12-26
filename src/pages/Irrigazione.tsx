@@ -5,6 +5,7 @@ import { db, Plant } from '@/lib/db';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, Droplet, MapPin } from 'lucide-react';
 import { waterMlPerPlant, waterMlTotal, formatWater, getSeasonalMultiplier, isSeasonalActive } from '@/lib/water';
+import { isPlantActiveOn } from '@/lib/seasons';
 
 type GroupKey = 'daily' | 'every_2_3' | 'weekly' | 'biweekly_or_more';
 const GROUP_ORDER: GroupKey[] = ['daily', 'every_2_3', 'weekly', 'biweekly_or_more'];
@@ -22,7 +23,7 @@ export default function IrrigazionePage() {
   const plants = useLiveQuery(() => db.plants.toArray());
   const lang = i18n.language?.split('-')[0] || 'it';
 
-  const activePlants = (plants ?? []).filter(p => p.status !== 'uprooted');
+  const activePlants = (plants ?? []).filter(p => isPlantActiveOn(p));
 
   const groups = new Map<GroupKey, Plant[]>();
   GROUP_ORDER.forEach(k => groups.set(k, []));

@@ -58,6 +58,7 @@ export default function EditPlantDialog({ plant, open, onOpenChange }: EditPlant
   const [name, setName] = useState('');
   const [variety, setVariety] = useState('');
   const [status, setStatus] = useState<Plant['status']>('seedling');
+  const [endYear, setEndYear] = useState('');
   const [category, setCategory] = useState<Plant['category']>('vegetables');
   const [numberOfPlants, setNumberOfPlants] = useState('');
   const [location, setLocation] = useState('');
@@ -83,6 +84,7 @@ export default function EditPlantDialog({ plant, open, onOpenChange }: EditPlant
       setName(plant.name);
       setVariety(plant.variety ?? '');
       setStatus(plant.status);
+      setEndYear(String(plant.endYear ?? new Date().getFullYear()));
       setCategory(plant.category);
       setNumberOfPlants(String(plant.numberOfPlants));
       setLocation(plant.location);
@@ -118,12 +120,16 @@ export default function EditPlantDialog({ plant, open, onOpenChange }: EditPlant
     const parsedDate = parseDateInput(plantedDate);
     if (!parsedDate) { toast.error(t('common.invalid_date')); return; }
 
+    // L'anno finale esiste solo per le piante estirpate e non precede la semina
+    const parsedEndYear = Math.max(parseInt(endYear, 10) || new Date().getFullYear(), parsedDate.getFullYear());
+
     try {
       const parsedWaterAmount = waterAmount === '' ? undefined : parseInt(waterAmount, 10);
       await db.plants.update(plant.id, {
         name: name.trim(),
         variety: variety.trim() || undefined,
         status,
+        endYear: status === 'uprooted' ? parsedEndYear : undefined,
         category,
         numberOfPlants: parsedNumPlants,
         location: location.trim(),
@@ -275,6 +281,22 @@ export default function EditPlantDialog({ plant, open, onOpenChange }: EditPlant
               placeholder={t('dialogs.editPlant.variety_ph')}
             />
           </div>
+
+          {status === 'uprooted' && (
+            <div className="space-y-2">
+              <Label htmlFor="edit-end-year">{t('seasons.end_year')}</Label>
+              <Input
+                id="edit-end-year"
+                type="number"
+                inputMode="numeric"
+                min={1900}
+                max={2100}
+                value={endYear}
+                onChange={e => setEndYear(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">{t('seasons.end_year_hint')}</p>
+            </div>
+          )}
 
           {/* Stato e Categoria affiancati */}
           <div className="grid grid-cols-2 gap-3">

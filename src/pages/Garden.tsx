@@ -16,6 +16,11 @@ import {
 } from '@/components/ui/select';
 import { Map as MapIcon, ArrowLeft, Plus, Minus, Trash2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import { isPlantInYear, latestLayoutBefore } from '@/lib/seasons';
+import { createLayoutForYear } from '@/lib/seasonActions';
+import { usePendingSeason, useSeasonYear } from '@/hooks/useSeasonYear';
+import YearSelector from '@/components/YearSelector';
+import StartSeasonDialog from '@/components/StartSeasonDialog';
 
 const PALETTE = ['#a7f3d0', '#fde68a', '#fbcfe8', '#bfdbfe', '#fecaca', '#ddd6fe', '#fed7aa', '#bbf7d0'];
 const CATEGORY_ICON: Record<Plant['category'], string> = {
@@ -25,7 +30,12 @@ const CATEGORY_ICON: Record<Plant['category'], string> = {
 export default function GardenPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const layout = useLiveQuery(() => db.gardenLayout.toArray().then(a => a[0]));
+  const year = useSeasonYear();
+  const pendingSeason = usePendingSeason();
+  const [startingSeason, setStartingSeason] = useState<number | null>(null);
+  const layouts = useLiveQuery(() => db.gardenLayout.toArray());
+  const layout = layouts?.find(l => l.year === year);
+  const previousLayout = latestLayoutBefore(layouts ?? [], year);
   const plants = useLiveQuery(() => db.plants.toArray()) ?? [];
 
   const [selectedCell, setSelectedCell] = useState<{ x: number; y: number } | null>(null);
@@ -33,15 +43,11 @@ export default function GardenPage() {
   const [plantInput, setPlantInput] = useState<string>('none');
   const [colorInput, setColorInput] = useState<string>('');
 
-  // Inizializza layout di default se non esiste
+  // Al primo utilizzo crea la planimetria dell'anno in corso
+  const isFirstUse = layouts?.length === 0;
   useEffect(() => {
-    (async () => {
-      const existing = await db.gardenLayout.toArray();
-      if (existing.length === 0) {
-        await db.gardenLayout.add({ gridWidth: 6, gridHeight: 6, cells: [] });
-      }
-    })();
-  }, []);
+    if (isFirstUse) createLayoutForYear(new Date().getFullYear(), false).catch(console.error);
+  }, [isFirstUse]);
 
   const cellMap = useMemo(() => {
     const m = new Map<string, GardenCell>();
@@ -54,6 +60,65 @@ export default function GardenPage() {
     plants.forEach(p => { if (p.id) m.set(p.id, p); });
     return m;
   }, [plants]);
+
+  const yearPlants = plants.filter(p => isPlantInYear(p, year));
+
+  const header = (
+    <div className="bg-gradient-to-r from-garden-sage to-garden-leaf text-white p-6 rounded-b-3xl shadow-elevated">
+      <div className="flex items-center gap-3 mb-2">
+        <Button
+          size="icon"
+          variant="ghost"
+          className="text-white hover:bg-white/20"
+          onClick={() => navigate(-1)}
+          aria-label="Torna indietro"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
+        <MapIcon className="w-7 h-7" />
+        <div>
+          <h1 className="text-2xl font-bold">{t('garden.title')}</h1>
+          <p className="text-green-100 text-sm">{t('garden.subtitle')}</p>
+        </div>
+      </div>
+      <div className="mt-4"><YearSelector /></div>
+    </div>
+  );
+
+  const handleCreate = async (copyPrevious: boolean) => {
+    try {
+      await createLayoutForYear(year, copyPrevious);
+    } catch (err) {
+      console.error(err);
+      toast.error(t('seasons.error'));
+    }
+  };
+
+  if (layouts && !layout) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-garden-cream to-white dark:from-gray-900 dark:to-gray-800 pb-24">
+        {header}
+        <div className="px-4 mt-6">
+          <Card className="dark:bg-gray-800 dark:border-gray-700">
+            <CardContent className="p-8 text-center space-y-3">
+              <MapIcon className="w-12 h-12 text-gray-300 mx-auto" />
+              <p className="text-sm text-muted-foreground">{t('seasons.no_layout', { year })}</p>
+              {pendingSeason === year && (
+                <Button className="w-full" onClick={() => setStartingSeason(year)}>{t('seasons.start', { year })}</Button>
+              )}
+              {previousLayout && (
+                <Button className="w-full" variant="outline" onClick={() => handleCreate(true)}>
+                  {t('seasons.copy_layout', { year: previousLayout.year })}
+                </Button>
+              )}
+              <Button className="w-full" variant="outline" onClick={() => handleCreate(false)}>{t('seasons.empty_layout')}</Button>
+            </CardContent>
+          </Card>
+        </div>
+        <StartSeasonDialog target={startingSeason} onClose={() => setStartingSeason(null)} />
+      </div>
+    );
+  }
 
   if (!layout) {
     return (
@@ -121,7 +186,7 @@ export default function GardenPage() {
   // Auto-popola con piante esistenti non ancora posizionate
   const handleAutoFill = async () => {
     const placedIds = new Set((layout.cells ?? []).map(c => c.plantId).filter(Boolean) as number[]);
-    const toPlace = plants.filter(p => p.id && !placedIds.has(p.id));
+    const toPlace = yearPlants.filter(p => p.id && !placedIds.has(p.id));
     if (toPlace.length === 0) {
       toast.info(t('garden.nothing_to_place'));
       return;
@@ -175,23 +240,7 @@ export default function GardenPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-garden-cream to-white dark:from-gray-900 dark:to-gray-800 pb-24">
-      <div className="bg-gradient-to-r from-garden-sage to-garden-leaf text-white p-6 rounded-b-3xl shadow-elevated">
-        <div className="flex items-center gap-3 mb-2">
-          <Button
-            size="icon"
-            variant="ghost"
-            className="text-white hover:bg-white/20"
-            onClick={() => navigate(-1)}
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <MapIcon className="w-7 h-7" />
-          <div>
-            <h1 className="text-2xl font-bold">{t('garden.title')}</h1>
-            <p className="text-green-100 text-sm">{t('garden.subtitle')}</p>
-          </div>
-        </div>
-      </div>
+      {header}
 
       <div className="px-4 mt-6 space-y-4">
         {/* Controlli dimensione */}
@@ -289,7 +338,7 @@ export default function GardenPage() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">— {t('garden.no_plant')} —</SelectItem>
-                  {plants.map(p => (
+                  {plants.filter(p => isPlantInYear(p, year) || String(p.id) === plantInput).map(p => (
                     <SelectItem key={p.id} value={String(p.id)}>
                       {CATEGORY_ICON[p.category]} {p.name}{p.variety ? ` (${p.variety})` : ''}
                     </SelectItem>

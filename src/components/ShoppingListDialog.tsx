@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { isPlantActiveOn } from '@/lib/seasons';
 import { useTranslation } from 'react-i18next';
 import { db, type Recipe } from '@/lib/db';
 import {
@@ -28,7 +29,7 @@ function normalize(s: string): string {
 
 export default function ShoppingListDialog({ recipe, open, onOpenChange }: ShoppingListDialogProps) {
   const { t } = useTranslation();
-  const plants = useLiveQuery(() => db.plants.toArray()) ?? [];
+  const plants = useLiveQuery(() => db.plants.filter(p => isPlantActiveOn(p)).toArray()) ?? [];
 
   const [selected, setSelected] = useState<Set<number>>(new Set());
 

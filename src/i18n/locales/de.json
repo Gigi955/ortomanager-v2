@@ -685,5 +685,39 @@
       "water_per_plant": "Wasser/Pflanze"
     },
     "water_total_line": "× {{count}} = {{total}}"
+  },
+  "seasons": {
+    "prev_year": "Vorheriges Jahr",
+    "next_year": "Nächstes Jahr",
+    "past": "Archiv",
+    "current": "aktuell",
+    "next": "kommend",
+    "start": "Saison {{year}} starten",
+    "banner": "Wähle, welche Pflanzen {{year}} weiterwachsen und welche abgeschlossen sind.",
+    "choose_plants": "Pflanzen wählen",
+    "dialog_desc": "Lege für jede Pflanze fest, was geschehen soll. Die Vorauswahl ist nur ein Vorschlag. Speichere vorher ein Backup unter Mehr.",
+    "choice": {
+      "continue": "Bleibt",
+      "conclude": "Beendet",
+      "replant": "Neu pflanzen"
+    },
+    "choice_desc": {
+      "continue": "bleibt auch {{year}} im Garten",
+      "conclude": "kommt ins Archiv und braucht kein Wasser mehr",
+      "replant": "schließt den Eintrag und legt für {{year}} einen neuen an"
+    },
+    "rotation_hint": "Fruchtfolge: besser einen anderen Platz als „{{location}}“ wählen.",
+    "summary": "Bleiben: {{continue}} · Beendet: {{conclude}} · Neu gepflanzt: {{replant}}",
+    "started": "Saison {{year}} gestartet",
+    "error": "Fehlgeschlagen. Es wurden keine Daten geändert.",
+    "ended": "{{year}} beendet",
+    "planned": "Geplant ab {{date}}",
+    "end_year": "Letztes Anbaujahr",
+    "end_year_hint": "Die Pflanze bleibt bis einschließlich dieses Jahres sichtbar.",
+    "no_plants": "Keine Pflanzen im Jahr {{year}}",
+    "no_notes": "Keine Einträge im Jahr {{year}}",
+    "no_layout": "Für {{year}} gibt es noch keinen Plan.",
+    "copy_layout": "Von {{year}} kopieren",
+    "empty_layout": "Mit leerem Plan beginnen"
   }
 }

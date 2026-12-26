@@ -685,5 +685,39 @@
     },
     "water_total_line": "× {{count}} = {{total}}",
     "month_multiplier": "Mese: {{month}} · moltiplicatore stagionale × {{mult}}"
+  },
+  "seasons": {
+    "prev_year": "Anno precedente",
+    "next_year": "Anno successivo",
+    "past": "archivio",
+    "current": "in corso",
+    "next": "prossima",
+    "start": "Inizia stagione {{year}}",
+    "banner": "Scegli quali piante proseguono nel {{year}} e quali sono concluse.",
+    "choose_plants": "Scegli le piante",
+    "dialog_desc": "Indica cosa fare di ogni pianta. Le scelte già impostate sono solo un suggerimento. Prima di iniziare salva un backup da Altro.",
+    "choice": {
+      "continue": "Continua",
+      "conclude": "Conclusa",
+      "replant": "Ripianta"
+    },
+    "choice_desc": {
+      "continue": "resta in campo anche nel {{year}}",
+      "conclude": "va nello storico e non chiede più acqua",
+      "replant": "chiude la scheda attuale e ne crea una nuova nel {{year}}"
+    },
+    "rotation_hint": "Rotazione: meglio cambiare zona rispetto a \"{{location}}\".",
+    "summary": "Continuano: {{continue}} · Concluse: {{conclude}} · Ripiantate: {{replant}}",
+    "started": "Stagione {{year}} avviata",
+    "error": "Operazione non riuscita. Nessun dato è stato modificato.",
+    "ended": "Conclusa nel {{year}}",
+    "planned": "In programma dal {{date}}",
+    "end_year": "Ultimo anno di coltivazione",
+    "end_year_hint": "La pianta resta visibile fino a questo anno compreso.",
+    "no_plants": "Nessuna pianta nel {{year}}",
+    "no_notes": "Nessuna voce nel {{year}}",
+    "no_layout": "Non c'è ancora una planimetria per il {{year}}.",
+    "copy_layout": "Copia dal {{year}}",
+    "empty_layout": "Parti da una mappa vuota"
   }
 }

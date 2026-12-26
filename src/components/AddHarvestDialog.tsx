@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { isPlantInYear } from '@/lib/seasons';
 import { useTranslation } from 'react-i18next';
 import { db } from '@/lib/db';
 import { parseDateInput, toDateInputValue } from '@/lib/utils';
@@ -26,11 +27,6 @@ export default function AddHarvestDialog({ open, onOpenChange }: AddHarvestDialo
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.split('-')[0] || 'it';
   const plants = useLiveQuery(() => db.plants.toArray());
-  const sortedPlants = useMemo(
-    () => plants ? [...plants].sort((a, b) => a.name.localeCompare(b.name, lang)) : plants,
-    [plants, lang]
-  );
-
   const todayStr = toDateInputValue();
   const [plantId, setPlantId] = useState<string>('');
   const [quantityStr, setQuantityStr] = useState<string>('1');
@@ -38,6 +34,15 @@ export default function AddHarvestDialog({ open, onOpenChange }: AddHarvestDialo
   const [priceStr, setPriceStr] = useState<string>('');
   const [date, setDate] = useState(todayStr);
   const [notes, setNotes] = useState('');
+
+  // Solo le piante dell'anno della raccolta, più quella già scelta
+  const harvestYear = parseDateInput(date)?.getFullYear() ?? new Date().getFullYear();
+  const sortedPlants = useMemo(
+    () => plants
+      ?.filter(p => isPlantInYear(p, harvestYear) || String(p.id) === plantId)
+      .sort((a, b) => a.name.localeCompare(b.name, lang)),
+    [plants, lang, harvestYear, plantId]
+  );
 
   const reset = () => {
     setPlantId('');

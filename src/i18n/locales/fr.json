@@ -685,5 +685,39 @@
       "water_per_plant": "Eau/plante"
     },
     "water_total_line": "× {{count}} = {{total}}"
+  },
+  "seasons": {
+    "prev_year": "Année précédente",
+    "next_year": "Année suivante",
+    "past": "archives",
+    "current": "en cours",
+    "next": "à venir",
+    "start": "Commencer la saison {{year}}",
+    "banner": "Choisissez les plantes qui continuent en {{year}} et celles qui sont terminées.",
+    "choose_plants": "Choisir les plantes",
+    "dialog_desc": "Indiquez que faire de chaque plante. Les choix présélectionnés sont de simples suggestions. Avant de commencer, enregistrez une sauvegarde depuis Autre.",
+    "choice": {
+      "continue": "Continue",
+      "conclude": "Terminée",
+      "replant": "Replanter"
+    },
+    "choice_desc": {
+      "continue": "reste au jardin en {{year}} aussi",
+      "conclude": "passe dans l'historique et ne demande plus d'eau",
+      "replant": "clôt la fiche actuelle et en crée une nouvelle en {{year}}"
+    },
+    "rotation_hint": "Rotation : mieux vaut changer de zone par rapport à « {{location}} ».",
+    "summary": "Continuent : {{continue}} · Terminées : {{conclude}} · Replantées : {{replant}}",
+    "started": "Saison {{year}} commencée",
+    "error": "L'opération a échoué. Aucune donnée n'a été modifiée.",
+    "ended": "Terminée en {{year}}",
+    "planned": "Prévue à partir du {{date}}",
+    "end_year": "Dernière année de culture",
+    "end_year_hint": "La plante reste visible jusqu'à cette année incluse.",
+    "no_plants": "Aucune plante en {{year}}",
+    "no_notes": "Aucune entrée en {{year}}",
+    "no_layout": "Il n'y a pas encore de plan pour {{year}}.",
+    "copy_layout": "Copier depuis {{year}}",
+    "empty_layout": "Partir d'un plan vide"
   }
 }

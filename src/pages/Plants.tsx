@@ -47,6 +47,10 @@ import { sharePlant } from '@/lib/share';
 import { openAttachment } from '@/lib/attachments';
 import { scheduleDailyWateringSummary } from '@/lib/notifications';
 import { toast } from 'sonner';
+import { isPlannedAfter, isPlantActiveOn, isPlantInYear, yearOf } from '@/lib/seasons';
+import { setSeasonYear, usePendingSeason, useSeasonYear } from '@/hooks/useSeasonYear';
+import YearSelector from '@/components/YearSelector';
+import StartSeasonDialog from '@/components/StartSeasonDialog';
 
 //  Pannello espandibile con i dettagli della PlantType
 function PlantTypeDetails({ plantType }: { plantType: PlantType }) {
@@ -190,13 +194,16 @@ export function PlantCard({ plant, onEdit, onDiagnose, onTimeline }: { plant: Pl
   const [expanded, setExpanded] = useState(false);
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const needsWater = plant.status !== 'uprooted' && needsWatering(plant);
+  const inField = isPlantActiveOn(plant); // piantata e non estirpata
+  const needsWater = inField && needsWatering(plant);
   const sinceWatered = daysSinceWatered(plant);   // -1 = mai innaffiata, 0 = oggi
   const untilWatering = daysUntilWatering(plant);  // <= 0 = da innaffiare
   const waterPerPlant = waterMlPerPlant(plant);
 
   // Testo descrittivo dello stato di irrigazione (quando innaffiata l'ultima volta / prossima)
   const waterStatusText = (() => {
+    if (plant.status === 'uprooted') return t('seasons.ended', { year: plant.endYear ?? yearOf(plant.plantedDate) });
+    if (isPlannedAfter(plant)) return t('seasons.planned', { date: formatShortDate(plant.plantedDate) });
     if (sinceWatered < 0) return t('plants.water_status_never');
     if (untilWatering <= 0) {
       const overdue = -untilWatering;
@@ -318,7 +325,7 @@ export function PlantCard({ plant, onEdit, onDiagnose, onTimeline }: { plant: Pl
         </div>
 
         <div className="mt-3 flex gap-2">
-          <Button
+          {inField && <Button
             variant="outline"
             size="sm"
             className="flex-1 text-xs border-blue-200 text-blue-600 hover:bg-blue-50 rounded-xl"
@@ -343,7 +350,7 @@ export function PlantCard({ plant, onEdit, onDiagnose, onTimeline }: { plant: Pl
           >
             <Droplet className="w-3.5 h-3.5 mr-1" />
             {needsWater ? t('plants.water_btn') : t('plants.watered')}
-          </Button>
+          </Button>}
           <Button
             variant="outline"
             size="sm"
@@ -614,6 +621,9 @@ export default function PlantsPage() {
   const plants = useLiveQuery(() => db.plants.toArray());
   const plantTypes = useLiveQuery(() => db.plantTypes.orderBy('name').toArray());
   const settings = useLiveQuery(() => db.settings.toArray().then(s => s[0]));
+  const year = useSeasonYear();
+  const pendingSeason = usePendingSeason();
+  const [startingSeason, setStartingSeason] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -623,7 +633,8 @@ export default function PlantsPage() {
   const [timelinePlant, setTimelinePlant] = useState<Plant | null>(null);
   const [activeTab, setActiveTab] = useState<'mie' | 'catalogo'>('mie');
 
-  const filteredPlants = plants?.filter(plant => {
+  const yearPlants = plants?.filter(p => isPlantInYear(p, year));
+  const filteredPlants = yearPlants?.filter(plant => {
     const matchesSearch = plant.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          plant.scientificName?.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = filterCategory === 'all' || plant.category === filterCategory;
@@ -661,7 +672,7 @@ export default function PlantsPage() {
     return t(keys[category]);
   };
 
-  const plantsCount = plants?.length || 0;
+  const plantsCount = yearPlants?.length || 0;
   const catalogCount = plantTypes?.length || 0;
 
   return (
@@ -718,6 +729,8 @@ export default function PlantsPage() {
           </button>
         </div>
 
+        {activeTab === 'mie' && <div className="mb-4"><YearSelector /></div>}
+
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -730,6 +743,17 @@ export default function PlantsPage() {
           />
         </div>
       </div>
+
+      {/* Avvio nuova stagione */}
+      {activeTab === 'mie' && pendingSeason !== null && (
+        <div className="px-4 mt-4">
+          <Button variant="outline" className="w-full border-garden-leaf text-garden-leaf" onClick={() => setStartingSeason(pendingSeason)}>
+            <Sprout className="w-4 h-4 mr-2" />
+            {t('seasons.start', { year: pendingSeason })}
+          </Button>
+        </div>
+      )}
+      <StartSeasonDialog target={startingSeason} onClose={() => setStartingSeason(null)} />
 
       {/* Category Filters */}
       <div className="px-4 mt-4">
@@ -767,7 +791,7 @@ export default function PlantsPage() {
             <div className="text-center py-12">
               <Leaf className="w-16 h-16 text-gray-300 mx-auto mb-4" />
               <p className="text-gray-500 mb-2">
-                {searchQuery ? t('plants.empty_search') : t('plants.empty_garden')}
+                {searchQuery ? t('plants.empty_search') : plants?.length ? t('seasons.no_plants', { year }) : t('plants.empty_garden')}
               </p>
               {!searchQuery && (
                 <p className="text-gray-400 text-sm mb-4">{t('plants.empty_garden_hint')}</p>
@@ -862,6 +886,10 @@ export default function PlantsPage() {
           if (!open) setAddFromCatalog(null);
         }}
         preselectedPlantType={addFromCatalog}
+        onAdded={plantedDate => {
+          // Se la pianta non rientra nell'anno mostrato, passa al suo anno
+          if (plantedDate.getFullYear() > year) setSeasonYear(plantedDate.getFullYear());
+        }}
       />
 
       {/* Dialog modifica */}
